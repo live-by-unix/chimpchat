@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="configuration">Configuration</h1>
+<p>ChimpChat stores configuration in <code>.chimpconfig</code> (TOML) inside a
+platform-appropriate directory:</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux</td>
+<td><code>$XDG_CONFIG_HOME/chimpchat/</code> or <code>~/.config/chimpchat/</code></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>~/Library/Application Support/chimpchat/</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>%APPDATA%\chimpchat\</code></td>
+</tr>
+</tbody>
+</table>
+<p>The directory also contains <code>conversations/</code>, <code>logs/</code>, <code>cache/</code>, <code>exports/</code>,
+and <code>references/</code>.</p>
+<p>Use <code>--config PATH</code> to point at a different file, or <code>--ignorecfg</code> to bypass
+configuration entirely.</p>
+<h2 id="top-level-schema">Top-level schema</h2>
+<pre><code class="language-toml">version = 1               # config schema version
+default_model = &quot;gpt-4o&quot; # display name of the default model
+approval_mode = &quot;ask&quot;    # &quot;ask&quot; | &quot;auto&quot; | &quot;bypass&quot;
+</code></pre>
+<p><code>approval_mode</code> is a top-level key, not a table. Run
+<code>chimpchat --print-config</code> for a complete annotated example.</p>
+<h2 id="providers">Providers</h2>
+<pre><code class="language-toml">[[providers]]
+name = &quot;openai&quot;                  # referenced by models
+kind = &quot;openai&quot;                  # openai | openai-compatible | gemini | anthropic
+base_url = &quot;https://api.openai.com/v1&quot;   # optional; defaults per kind
+credential = &quot;openai-main&quot;       # credential reference (see below)
+env_vars = [&quot;OPENAI_API_KEY&quot;]    # env vars tried before the keyring entry
+headers = [[&quot;X-Custom&quot;, &quot;value&quot;]]        # optional custom headers
+timeout_secs = 120               # request timeout
+no_stream = false                # force non-streaming for endpoints that lack SSE
+</code></pre>
+<p>Provider <code>kind</code> values:</p>
+<ul>
+<li><code>openai</code> — OpenAI chat-completions API.</li>
+<li><code>openai-compatible</code> — any endpoint implementing the OpenAI chat-completions
+  schema (Groq, OpenRouter, Together, vLLM, llama.cpp, LM Studio, ...).</li>
+<li><code>gemini</code> — Google Gemini <code>generateContent</code> API.</li>
+<li><code>anthropic</code> — Anthropic Messages API.</li>
+</ul>
+<h3 id="credential-references">Credential references</h3>
+<p><code>credential</code> and <code>env_vars</code> resolution order:</p>
+<ol>
+<li><code>env:VAR_NAME</code> — read that environment variable directly.</li>
+<li>Each name in <code>env_vars</code> — first non-empty value wins.</li>
+<li><code>credential</code> as a bare string — looked up in the OS credential store
+   (Keychain / Credential Manager / Secret Service) under the service name
+   <code>chimpchat</code>.</li>
+</ol>
+<p>Store keys with:</p>
+<pre><code class="language-sh">chimpchat credentials set openai-main
+# or set an env var listed in env_vars, e.g.:
+export OPENAI_API_KEY=sk-...
+</code></pre>
+<p>Credentials are <strong>never</strong> stored in <code>.chimpconfig</code> and are never printed by
+<code>--doctor</code> or diagnostics.</p>
+<h3 id="custom-endpoints">Custom endpoints</h3>
+<p>Any <code>openai-compatible</code> provider can point at any base URL, e.g. a local
+llama.cpp server:</p>
+<pre><code class="language-toml">[[providers]]
+name = &quot;local&quot;
+kind = &quot;openai-compatible&quot;
+base_url = &quot;http://localhost:8080/v1&quot;
+env_vars = [&quot;LOCAL_LLM_KEY&quot;]       # dummy value is fine for unauthenticated servers
+no_stream = true                   # if the server lacks SSE
+</code></pre>
+<p>Capability differences (tool calling, streaming, usage reporting) are handled
+gracefully — features an endpoint lacks degrade instead of failing hard.</p>
+<h2 id="models">Models</h2>
+<pre><code class="language-toml">[[models]]
+name = &quot;gpt-4o&quot;                    # display name used by /modelnow and --model
+provider = &quot;openai&quot;               # must match a [[providers]] name
+model_id = &quot;gpt-4o&quot;               # the actual API model identifier
+context_window = 128000           # used for compaction/context accounting
+price_input_per_mtok = 2.50       # optional, USD per million tokens
+price_output_per_mtok = 10.00
+
+[models.capabilities]
+tools = true
+vision = true
+streaming = true
+</code></pre>
+<p><code>/modelnow NAME</code> switches models without restarting. <code>--model NAME</code> selects a
+model at launch.</p>
+<h2 id="firecrawl">Firecrawl</h2>
+<pre><code class="language-toml">[firecrawl]
+api_key_credential = &quot;env:FIRECRAWL_API_KEY&quot;
+base_url = &quot;https://api.firecrawl.dev&quot;   # optional override
+search_limit = 5
+max_content_chars = 20000
+</code></pre>
+<p>Uses the Firecrawl <strong>v2</strong> API (<code>POST /v2/search</code>, <code>POST /v2/scrape</code>). Optional;
+if unconfigured or failing, everything else keeps working.</p>
+<h2 id="permissions">Permissions</h2>
+<pre><code class="language-toml">[permissions]
+workspace = &quot;/path/to/your/project&quot;   # default writable root
+extra_roots = [&quot;/srv/data&quot;]           # additional allowed roots
+deny_paths = [&quot;./secrets&quot;]            # never touched, even if inside a root
+deny_commands = [&quot;rm -rf /&quot;]          # always blocked
+allow_commands = [&quot;cargo&quot;, &quot;git status&quot;, &quot;ls&quot;]  # pre-approved safe commands
+auto_approve_writes = false           # auto-approve file writes inside roots
+
+approval_mode = &quot;ask&quot;   # ask | auto | bypass
+</code></pre>
+<p><code>approval_mode</code> controls prompting:</p>
+<ul>
+<li><code>ask</code> — prompt for anything not provably safe (default).</li>
+<li><code>auto</code> — auto-approve permitted operations; dangerous/destructive still ask.</li>
+<li><code>bypass</code> — minimal prompts; filesystem boundaries, deny rules, and
+  destructive-operation protections remain enforced. Enable only via
+  <code>/bypass</code> double-confirm.</li>
+</ul>
+<p><code>/auto</code> toggles <code>auto</code> mode at runtime; <code>/bypass</code> toggles <code>bypass</code> mode with a
+double confirmation.</p>
+<h2 id="tui">TUI</h2>
+<pre><code class="language-toml">[tui]
+theme = &quot;dark&quot;          # dark | light
+</code></pre>
+<h2 id="tools">Tools</h2>
+<pre><code class="language-toml">[tools]
+max_output_chars = 30000        # command output truncation limit
+command_timeout_secs = 120      # per-command timeout
+max_file_bytes = 524288         # max file size the agent will read/write
+</code></pre>
+<h2 id="context-management">Context management</h2>
+<p><code>auto_compact_threshold</code> is reserved for automatic compaction tuning.
+<code>/compact</code> performs manual compaction: it asks the model to summarize all but
+the last few messages and replaces the older history with that summary plus
+the recent tail, preserving key facts, file paths, and pending tasks.</p>
+<h2 id="logging">Logging</h2>
+<pre><code class="language-toml">[logging]
+level = &quot;info&quot;           # error | warn | info | debug | trace
+file = true              # write logs/chimpchat.log
+</code></pre>
+<p><code>chimpchat --debug</code> enables debug logging regardless.</p>
+<h2 id="migration-and-validation">Migration and validation</h2>
+<ul>
+<li>Config files carry <code>version = 1</code>. Unknown/newer versions produce a clear
+  error rather than silent mis-parsing.</li>
+<li>Before migrating or repairing a config, ChimpChat writes a timestamped
+  backup next to the file.</li>
+<li><code>chimpchat --doctor</code> reports config validity, schema version, and storage
+  health.</li>
+</ul>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

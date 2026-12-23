@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversation Management — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="conversation-management">Conversation Management</h1>
+<p>ChimpChat persists conversations as JSON files under
+<code>&lt;config_dir&gt;/conversations/</code>.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/new</code></td>
+<td>Start a fresh conversation</td>
+</tr>
+<tr>
+<td><code>/resume [ID]</code></td>
+<td>List or resume a saved conversation</td>
+</tr>
+<tr>
+<td><code>/rename TITLE</code></td>
+<td>Rename the current conversation</td>
+</tr>
+<tr>
+<td><code>/search QUERY</code></td>
+<td>Search conversation titles/content</td>
+</tr>
+<tr>
+<td><code>/history</code></td>
+<td>Show message history</td>
+</tr>
+<tr>
+<td><code>/export [FILE]</code></td>
+<td>Export to Markdown (default: <code>exports/&lt;id&gt;.md</code>)</td>
+</tr>
+<tr>
+<td><code>/clear</code></td>
+<td>Clear visible history</td>
+</tr>
+<tr>
+<td><code>/undo</code>, <code>/redo</code></td>
+<td>Revert/reapply the last exchange</td>
+</tr>
+<tr>
+<td><code>/compact</code></td>
+<td>Summarize older context</td>
+</tr>
+<tr>
+<td><code>/copy</code></td>
+<td>Copy the last assistant message</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cli-equivalents">CLI equivalents</h2>
+<pre><code class="language-sh">chimpchat conversations          # list saved conversations
+chimpchat export &lt;ID&gt; [-o FILE]  # export one to Markdown
+</code></pre>
+<h2 id="whats-preserved">What's preserved</h2>
+<ul>
+<li>Full message history, including assistant tool calls and tool results.</li>
+<li>File references attached during the session.</li>
+<li>Auto-generated titles from the first user message (overridable via
+  <code>/rename</code>).</li>
+<li>Timestamps for sorting in <code>/resume</code> and <code>chimpchat conversations</code>.</li>
+</ul>
+<h2 id="compaction">Compaction</h2>
+<p><code>/compact</code> asks the model to summarize all but the last few messages, then
+replaces the older history with <code>[compact summary] ...</code> plus the recent
+tail. The original messages are not silently discarded — the summary is
+explicitly labeled, and the recent tail is preserved verbatim.</p>
+<p>Use it when <code>/tokens</code> shows the context window filling up.</p>
+<h2 id="interrupted-conversations">Interrupted conversations</h2>
+<p>If ChimpChat exits mid-stream, the partial assistant message is still saved;
+on <code>/resume</code> the conversation continues from the last complete state.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal Execution — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="terminal-execution">Terminal Execution</h1>
+<p>The <code>run_command</code> tool lets the model execute terminal commands on your
+machine. It is gated by the permission system described in
+<a href="permissions.html">permissions.md</a>.</p>
+<h2 id="how-commands-run">How commands run</h2>
+<ul>
+<li><strong>Simple commands</strong> (no shell metacharacters) are parsed into argv with
+  <code>shell-words</code> and spawned directly — no shell is involved, so model output
+  cannot inject shell syntax.</li>
+<li><strong>Compound commands</strong> (pipes, <code>&amp;&amp;</code>, redirects, globs) run through your
+  <code>$SHELL</code> (or <code>/bin/sh</code>) explicitly. The approval prompt shows the full
+  command so you can see exactly what will run.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Config key</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Command timeout</td>
+<td><code>tools.command_timeout_secs</code></td>
+<td>120s</td>
+</tr>
+<tr>
+<td>Output cap</td>
+<td><code>tools.max_output_chars</code></td>
+<td>30000 chars</td>
+</tr>
+<tr>
+<td>Working directory</td>
+<td>validated against path policy</td>
+<td>workspace</td>
+</tr>
+</tbody>
+</table>
+<p>On timeout the child process is killed; on cancellation the same cleanup runs.
+Stdout and stderr are captured separately and the exit code is reported to
+the model.</p>
+<h2 id="safety">Safety</h2>
+<ul>
+<li>Commands are classified by <code>classify_command_risk</code>: safe allow-list,
+  normal, dangerous (pattern-matched), or privileged.</li>
+<li>Dangerous patterns include recursive deletes of system paths, disk
+  formatting, partition tools, privilege escalation (<code>sudo</code>, <code>su</code>, <code>doas</code>),
+  and security-config mutation.</li>
+<li>Privileged commands are <strong>never</strong> auto-approved, in any mode.</li>
+<li><code>deny_commands</code> in <code>[permissions]</code> blocks matches outright.</li>
+<li>The working directory must resolve inside an allowed root.</li>
+</ul>
+<h2 id="approval-flow">Approval flow</h2>
+<p>In <code>ask</code> mode you see a prompt with the command, its risk class, and the
+working directory — approve once, approve for the session, or deny. In <code>auto</code>
+mode, safe commands run silently while risky ones still prompt. In <code>bypass</code>,
+prompts are minimized but dangerous/privileged classification still applies.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File References — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="file-references">File References</h1>
+<p><code>/reference</code> attaches local files and directories to the conversation so the
+model can read their contents as context.</p>
+<h2 id="commands">Commands</h2>
+<pre><code class="language-text">/reference add src/main.rs docs/        # attach files/dirs
+/reference list                         # show attached references
+/reference remove src/main.rs           # detach by display path
+/reference clear                        # detach everything
+</code></pre>
+<h2 id="behavior">Behavior</h2>
+<ul>
+<li><strong>Files</strong>: content is read up to <code>max_file_bytes</code>; larger files are
+  truncated with a warning. Binary files are detected and referenced by
+  metadata only — their bytes are never sent to the model.</li>
+<li><strong>Directories</strong>: listed non-recursively (bounded); the model can explore
+  further with <code>list_dir</code>/<code>search_files</code> tools.</li>
+<li><strong>Context budget</strong>: referenced content is injected into the request as
+  context; use <code>/compact</code> or remove stale references if the context window
+  fills.</li>
+<li><strong>Access boundaries</strong>: references resolve through the same <code>PathPolicy</code> as
+  tools — paths outside allowed roots require approval and <code>deny_paths</code> are
+  refused.</li>
+</ul>
+<h2 id="typical-workflow">Typical workflow</h2>
+<pre><code class="language-text">/reference add Cargo.toml src/config.rs
+&gt; explain how configuration is loaded
+</code></pre>
+<p>The model sees the file contents alongside your message and can cite them.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

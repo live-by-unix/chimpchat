@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Model — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="security-model">Security Model</h1>
+<p>ChimpChat is an agentic tool: the model can read files, write files, and run
+commands. The security model exists to make that safe by default.</p>
+<h2 id="trust-boundaries">Trust boundaries</h2>
+<ul>
+<li><strong>Untrusted input</strong>: model output, tool arguments, referenced file
+  contents, web content from Firecrawl, and slash-command arguments are all
+  treated as untrusted.</li>
+<li><strong>Trusted boundary</strong>: the configured workspace roots, the OS credential
+  store, and the user's explicit approvals.</li>
+</ul>
+<h2 id="operation-classification">Operation classification</h2>
+<p>Every tool operation is classified before execution:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Examples</th>
+<th>Default handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read</td>
+<td><code>read_file</code>, <code>list_dir</code>, <code>search_files</code> inside roots</td>
+<td>Allowed silently</td>
+</tr>
+<tr>
+<td>Write</td>
+<td><code>write_file</code>, <code>edit_file</code>, <code>mkdir</code> inside roots</td>
+<td>Ask / Auto / per config</td>
+</tr>
+<tr>
+<td>Destructive</td>
+<td>delete, writes outside roots, recursive ops</td>
+<td>Always requires approval</td>
+</tr>
+<tr>
+<td>Dangerous</td>
+<td>pattern-matched commands (<code>rm -rf</code>, <code>mkfs</code>, <code>dd</code>, fork bombs)</td>
+<td>Always requires approval</td>
+</tr>
+<tr>
+<td>Privileged</td>
+<td><code>sudo</code>, <code>su</code>, package installs, boot/security config</td>
+<td>Never auto-approved</td>
+</tr>
+<tr>
+<td>Network</td>
+<td><code>web_search</code>, <code>scrape_url</code></td>
+<td>Governed by Firecrawl config</td>
+</tr>
+</tbody>
+</table>
+<h2 id="filesystem-protections">Filesystem protections</h2>
+<ul>
+<li><code>PathPolicy</code> canonicalizes every path (resolving <code>.</code>/<code>..</code> and symlinks as
+  far as the filesystem allows) and compares it against allowed roots.</li>
+<li>Paths outside all roots classify as <code>Outside</code> → destructive-tier approval.</li>
+<li>Paths matching <code>deny_paths</code> are rejected outright.</li>
+<li>Deleting a directory requires <code>recursive = true</code> explicitly.</li>
+<li>The workspace root itself cannot be deleted.</li>
+<li>Binary files are refused for text reads; oversized files are rejected
+  (<code>max_file_bytes</code>).</li>
+<li>Writes are atomic (temp file + rename) where possible.</li>
+</ul>
+<h2 id="command-execution">Command execution</h2>
+<ul>
+<li>Simple commands are parsed with <code>shell-words</code> and spawned directly as argv —
+  no shell interpolation, so model output cannot inject shell syntax.</li>
+<li>Commands containing shell metacharacters run through the user's <code>$SHELL</code>
+  (or <code>/bin/sh</code>) explicitly; this is surfaced in the approval prompt.</li>
+<li>Every command gets a timeout (<code>command_timeout_secs</code>) and output is capped
+  (<code>max_output_chars</code>); the child process is killed on timeout/cancel.</li>
+<li>Working directory is validated against the path policy.</li>
+<li><code>deny_commands</code> patterns and the dangerous-command classifier run before
+  any execution.</li>
+</ul>
+<h2 id="approval-modes">Approval modes</h2>
+<ul>
+<li><code>ask</code> (default): prompt for anything beyond provably-safe reads and
+  allow-listed commands.</li>
+<li><code>auto</code> (<code>/auto</code>): auto-approve permitted operations; destructive,
+  dangerous, and privileged operations still prompt.</li>
+<li><code>bypass</code> (<code>/bypass</code>): fewer prompts, but <strong>not</strong> fewer protections.
+  Filesystem boundaries, deny rules, and destructive/privileged gating are
+  identical in all three modes. <code>/bypass</code> requires typing the command twice.</li>
+</ul>
+<h2 id="credentials">Credentials</h2>
+<ul>
+<li>API keys are resolved from environment variables or the OS credential store
+  (macOS Keychain, Windows Credential Manager, Linux Secret Service via the
+  <code>keyring</code> crate).</li>
+<li><code>.chimpconfig</code> contains only <em>references</em> (<code>env:VAR</code>, keyring account
+  names) — never secrets.</li>
+<li>If no credential store is available, ChimpChat offers an explicitly
+  consented fallback file (<code>credentials</code>, mode 0600). It never falls back to
+  plaintext silently.</li>
+<li>Credentials are never logged, never shown by <code>--doctor</code>, and redacted from
+  error messages.</li>
+</ul>
+<h2 id="network">Network</h2>
+<ul>
+<li>All provider traffic is HTTPS to configured endpoints (plain HTTP allowed
+  only for explicitly configured <code>base_url</code>s such as localhost).</li>
+<li>Firecrawl traffic goes only to the configured base URL (default
+  <code>https://api.firecrawl.dev</code>) using the v2 API.</li>
+<li>No telemetry. No analytics. No data leaves your machine except the API
+  calls you configure.</li>
+</ul>
+<h2 id="what-chimpchat-does-not-do">What ChimpChat does NOT do</h2>
+<ul>
+<li>No proprietary first-party login flows or subscription bypass.</li>
+<li>No silent credential storage.</li>
+<li>No automatic privilege escalation.</li>
+<li>No destructive operations without approval.</li>
+<li>No fake "safe" claims for unimplemented features.</li>
+</ul>
+<h2 id="reporting">Reporting</h2>
+<p>See <a href="security.html">SECURITY.md</a>.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

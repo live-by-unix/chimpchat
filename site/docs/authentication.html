@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authentication — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="authentication">Authentication</h1>
+<p>ChimpChat uses API-key authentication for all providers.</p>
+<h2 id="credential-resolution-order">Credential resolution order</h2>
+<p>For each provider, ChimpChat resolves a credential in this order:</p>
+<ol>
+<li><code>credential = "env:VAR_NAME"</code> — read <code>VAR_NAME</code> from the environment.</li>
+<li>Each entry in <code>env_vars</code> — first non-empty value wins.</li>
+<li><code>credential = "name"</code> (bare) — looked up in the OS credential store under
+   the service name <code>chimpchat</code>.</li>
+</ol>
+<p>Example:</p>
+<pre><code class="language-toml">[[providers]]
+name = &quot;openai&quot;
+kind = &quot;openai&quot;
+credential = &quot;openai-main&quot;          # keyring account
+env_vars = [&quot;OPENAI_API_KEY&quot;]       # env fallback
+</code></pre>
+<p>Resolution tries <code>env:</code>, then <code>env_vars</code>, then the keyring — so exporting
+<code>OPENAI_API_KEY</code> works even when <code>credential</code> names a keyring entry.</p>
+<h2 id="storing-keys">Storing keys</h2>
+<pre><code class="language-sh"># Interactive (hidden prompt), stores in the OS credential store:
+chimpchat credentials set openai-main
+
+# Or just export env vars:
+export OPENAI_API_KEY=sk-...
+export ANTHROPIC_API_KEY=sk-ant-...
+export GEMINI_API_KEY=...
+export FIRECRAWL_API_KEY=fc-...
+</code></pre>
+<p><code>chimpchat credentials list</code> shows stored account names (never values).
+<code>chimpchat credentials delete NAME</code> removes one.</p>
+<h2 id="os-credential-stores">OS credential stores</h2>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Backend</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td>Keychain</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Credential Manager</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>Secret Service (GNOME Keyring / KWallet)</td>
+</tr>
+</tbody>
+</table>
+<p><code>chimpchat --doctor</code> probes the store. On headless Linux without Secret
+Service, the probe reports WARN.</p>
+<h2 id="fallback-file-explicit-consent-only">Fallback file (explicit consent only)</h2>
+<p>If the OS credential store is unavailable, ChimpChat may offer to store
+credentials in <code>&lt;config_dir&gt;/credentials</code> with <code>0600</code> permissions. This
+requires explicit interactive consent and is never chosen silently.</p>
+<h2 id="what-is-never-stored">What is never stored</h2>
+<ul>
+<li><code>.chimpconfig</code> contains only credential <em>references</em>, never key material.</li>
+<li>Keys are not written to logs, conversations, or exports.</li>
+<li><code>--doctor</code> and error messages redact credential values.</li>
+</ul>
+<h2 id="provider-login-flows">Provider login flows</h2>
+<p>ChimpChat intentionally does not implement proprietary first-party login
+flows (e.g. Claude Pro/Max subscription OAuth used by other tools). API-key
+authentication is the supported path for every provider.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

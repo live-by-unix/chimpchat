@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="testing">Testing</h1>
+<p>ChimpChat's test suite runs entirely offline — no paid API credentials are
+required.</p>
+<h2 id="layout">Layout</h2>
+<pre><code>tests/
+  config.rs        Config parse/serialize/validate/migrate, endpoint checks
+  permissions.rs   Operation classification, path policy, approval modes
+  tools.rs         File tools, command exec, timeouts, output limits, safety
+  providers.rs     Mock-server tests for OpenAI-compat, Anthropic, Gemini SSE
+  firecrawl.rs     Mock-server tests for Firecrawl v2 search/scrape
+  commands.rs      Slash-command registry, dispatch, undo/redo, references
+  conversations.rs Conversation persistence, export, titles
+src/**/tests      Unit tests inside modules (paths, permissions, exec, ...)
+</code></pre>
+<h2 id="running">Running</h2>
+<pre><code class="language-sh">cargo test                        # everything
+cargo test --test tools           # one integration file
+cargo test safety                 # filter by name
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+</code></pre>
+<h2 id="whats-covered">What's covered</h2>
+<ul>
+<li><strong>Config</strong>: TOML round-trips, schema validation, unknown-provider model
+  rejection, <code>--ignorecfg</code> ephemeral behavior, endpoint URL validation.</li>
+<li><strong>Permissions</strong>: traversal blocked, symlink escape classified <code>Outside</code>,
+  deny rules win, dangerous commands gated, <code>auto</code>/<code>bypass</code> mode semantics.</li>
+<li><strong>Tools</strong>: write/read/edit round-trips, directory delete requires
+  <code>recursive</code>, binary files refused, output truncation, command timeout kills
+  the child, exit codes propagate.</li>
+<li><strong>Providers</strong>: SSE streaming for all three API families, tool-call argument
+  accumulation, usage extraction, error mapping (401→Auth, 429→RateLimited),
+  non-streaming fallback, credential resolution failures.</li>
+<li><strong>Firecrawl</strong>: v2 <code>/search</code> and <code>/scrape</code> request/response handling against
+  wiremock servers, error surfacing, missing-key behavior.</li>
+<li><strong>Commands</strong>: registry completeness (every advertised command exists),
+  <code>/help</code> output, unknown-command suggestions, <code>/undo</code>+<code>/redo</code>, <code>/reference</code>
+  file loading, <code>/bypass</code> double-confirm, <code>/auto</code> toggle.</li>
+<li><strong>Conversations</strong>: save/load round-trip including tool-call blocks, list,
+  delete, Markdown export, auto-titling.</li>
+</ul>
+<h2 id="safety-tests">Safety tests</h2>
+<p>The <code>tests/tools.rs</code> and <code>tests/permissions.rs</code> suites run against temporary
+directories only. They verify:</p>
+<ul>
+<li><code>../</code> traversal cannot write outside the workspace.</li>
+<li>Symlink escapes are detected and classified outside roots.</li>
+<li>Recursive deletion requires explicit <code>recursive = true</code>.</li>
+<li>Dangerous commands are denied unless approved, and privileged commands are
+  never auto-approved.</li>
+<li>Timeouts terminate child processes.</li>
+<li>Output is truncated at <code>max_output_chars</code>.</li>
+<li>Existing files aren't overwritten without approval.</li>
+<li>Binary content is never sent to text tools.</li>
+</ul>
+<p>No test performs real disk formatting, partitioning, or system deletion —
+those are covered by classification tests only.</p>
+<h2 id="live-provider-tests">Live provider tests</h2>
+<p>Optional tests that hit real APIs are gated behind environment variables and
+are not part of the default suite.</p>
+<h2 id="tui-testing">TUI testing</h2>
+<p>The TUI is exercised manually and via <code>--doctor</code>; automated pseudo-terminal
+tests are a planned addition. The event loop is structured so engine and UI
+failures are isolated — a provider or tool error renders as a message, not a
+crash.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI Reference — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="cli-reference">CLI Reference</h1>
+<pre><code>chimpchat [OPTIONS] [COMMAND]
+</code></pre>
+<h2 id="options">Options</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--model MODEL</code></td>
+<td>Start with the named model (from config)</td>
+</tr>
+<tr>
+<td><code>--config PATH</code></td>
+<td>Use a custom <code>.chimpconfig</code> file</td>
+</tr>
+<tr>
+<td><code>--ignorecfg</code></td>
+<td>Ignore config entirely: no stored providers, models, or credentials; clean ephemeral defaults</td>
+</tr>
+<tr>
+<td><code>--no-color</code></td>
+<td>Disable color output</td>
+</tr>
+<tr>
+<td><code>--debug</code></td>
+<td>Enable diagnostic logging (stderr + log file)</td>
+</tr>
+<tr>
+<td><code>--doctor</code></td>
+<td>Run diagnostics and exit (works without a TTY)</td>
+</tr>
+<tr>
+<td><code>--print-config</code></td>
+<td>Print a sample configuration and exit</td>
+</tr>
+<tr>
+<td><code>--prompt PROMPT</code></td>
+<td>One-shot: send PROMPT, print response, exit</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>Show help</td>
+</tr>
+<tr>
+<td><code>-V</code>, <code>--version</code></td>
+<td>Show version</td>
+</tr>
+</tbody>
+</table>
+<h2 id="subcommands">Subcommands</h2>
+<h3 id="chimpchat-credentials"><code>chimpchat credentials</code></h3>
+<p>Manage OS-credential-store entries.</p>
+<pre><code class="language-sh">chimpchat credentials set NAME     # store a secret (hidden prompt)
+chimpchat credentials list         # list account names (never values)
+chimpchat credentials delete NAME  # remove an entry
+</code></pre>
+<h3 id="chimpchat-models"><code>chimpchat models</code></h3>
+<p>List configured providers and models.</p>
+<h3 id="chimpchat-conversations"><code>chimpchat conversations</code></h3>
+<p>List saved conversations (ID, title, updated time).</p>
+<h3 id="chimpchat-export-id-o-file"><code>chimpchat export ID [-o FILE]</code></h3>
+<p>Export a conversation to Markdown. Defaults to stdout.</p>
+<h2 id="flag-combinations">Flag combinations</h2>
+<p>All flags compose. Useful combos:</p>
+<pre><code class="language-sh">chimpchat --ignorecfg --doctor        # diagnose with zero stored state
+chimpchat --ignorecfg --model foo     # clean-room run with explicit model
+chimpchat --config ./test.toml        # try an alternate config
+chimpchat --prompt &quot;hi&quot; --model gpt-4o  # scripted one-shot
+</code></pre>
+<p><code>--ignorecfg</code> never reads or writes the normal config or credentials — use it
+to verify a clean install or test untrusted configs safely.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

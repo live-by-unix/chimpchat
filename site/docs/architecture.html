@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="architecture">Architecture</h1>
+<p>ChimpChat is a single Rust crate (<code>chimpchat</code>) producing a library and a
+<code>chimpchat</code> binary.</p>
+<pre><code>src/
+  main.rs            Binary entry: CLI parsing, config load, subcommand dispatch, TUI launch
+  lib.rs             Library root; public module exports
+  cli.rs             Clap definitions: flags, subcommands
+  config.rs          .chimpconfig schema, load/save, validation, migration
+  credentials.rs     Credential resolution: env vars, OS keyring, consented fallback file
+  errors.rs          ChimpError taxonomy (thiserror)
+  paths.rs           PathPolicy / PathClass: workspace roots, traversal &amp; symlink checks
+  permissions.rs     PermissionEngine: operation classes, command risk, verdicts
+  providers/
+    mod.rs           Provider trait, ChatRequest/Message types, registry, SSE helpers
+    openai_compat.rs OpenAI chat-completions streaming (also covers Groq/OpenRouter/vLLM)
+    anthropic.rs     Anthropic Messages API streaming (SSE events)
+    gemini.rs        Gemini generateContent streaming
+  tools/
+    mod.rs           ToolContext, dispatch, approval bridge, output limits
+    files.rs         read/write/edit/delete/list/search file tools
+    exec.rs          structured command execution (argv, no shell), timeouts, limits
+  firecrawl.rs       Firecrawl v2 client (search, scrape) + web tools
+  engine.rs          Agent loop: model &lt;-&gt; tool calls, approval requests, events
+  commands.rs        Slash-command registry and handlers
+  conversations.rs   Conversation persistence (JSON per conversation), export
+  markdown.rs        Markdown -&gt; styled terminal lines, syntect highlighting
+  doctor.rs          --doctor diagnostics (PASS/WARN/FAIL)
+  tui/
+    mod.rs           Terminal setup/teardown, event loop
+    app.rs           App state: entries, input, approvals, completion
+    ui.rs            Ratatui rendering
+</code></pre>
+<h2 id="request-flow">Request flow</h2>
+<ol>
+<li><code>main.rs</code> parses CLI args, loads config (or ephemeral defaults under
+   <code>--ignorecfg</code>), resolves the active model.</li>
+<li><code>tui::run</code> enters the alternate screen and drives <code>App</code>.</li>
+<li>User input goes through <code>commands::dispatch</code>; <code>/</code>-prefixed input hits the
+   slash-command registry, everything else is sent to <code>engine::run_turn</code>.</li>
+<li><code>engine</code> builds a <code>ChatRequest</code> (system prompt, history, tool specs,
+   referenced-file context) and calls <code>provider.chat_stream</code>.</li>
+<li>Streamed <code>ChatEvent</code>s (text deltas, tool calls, usage) are forwarded to
+   the TUI via a channel and appended to the conversation.</li>
+<li>Tool calls are dispatched through <code>tools::dispatch</code>, which consults
+   <code>PermissionEngine</code>; restricted operations go through the approval bridge
+   (a oneshot channel to the TUI's approval modal) before executing.</li>
+<li>Results are fed back as tool-result messages; the loop continues until
+   the model stops calling tools or limits are hit.</li>
+</ol>
+<h2 id="provider-abstraction">Provider abstraction</h2>
+<p><code>providers::Provider</code> is a trait (<code>chat_stream</code> returning a stream of
+<code>ChatEvent</code>). <code>providers::build_provider</code> maps <code>(ProviderConfig,
+ModelConfig)</code> to a concrete implementation:</p>
+<ul>
+<li><code>openai</code> / <code>openai-compatible</code> → <code>OpenAiCompatProvider</code></li>
+<li><code>anthropic</code> → <code>AnthropicProvider</code></li>
+<li><code>gemini</code> → <code>GeminiProvider</code></li>
+</ul>
+<p>All three share the same <code>ChatRequest</code>/<code>ChatEvent</code>/<code>Message</code> model, so the
+engine and TUI are provider-agnostic. Adding a provider means implementing the
+trait and a <code>build_provider</code> arm.</p>
+<h2 id="safety-architecture">Safety architecture</h2>
+<ul>
+<li><code>PathPolicy</code> canonicalizes paths (resolving <code>..</code> and symlinks via
+  <code>canonicalize_lenient</code>) and classifies them <code>Allowed</code> / <code>Outside</code> /
+  <code>Denied</code> relative to configured roots.</li>
+<li><code>PermissionEngine</code> maps <code>(PathClass, operation)</code> to <code>OperationClass</code>:
+  <code>Read</code>, <code>Write</code>, <code>Destructive</code>, <code>Privileged</code>, <code>Network</code>.</li>
+<li><code>ApprovalMode</code> (<code>ask</code>/<code>auto</code>/<code>bypass</code>) decides which classes prompt.
+  Destructive and privileged operations prompt in every mode.</li>
+<li><code>tools::exec</code> never invokes a shell implicitly; commands are parsed into
+  argv and spawned directly. A shell is used only when the model explicitly
+  requests <code>shell</code> execution, and even then through a fixed shell binary.</li>
+<li>Dangerous-command patterns (<code>rm -rf</code>, <code>mkfs</code>, <code>dd</code>, fork bombs, privilege
+  escalation) are classified <code>Dangerous</code>/<code>Privileged</code> and always gated.</li>
+</ul>
+<h2 id="concurrency">Concurrency</h2>
+<ul>
+<li>Tokio drives all I/O: HTTP (reqwest), SSE parsing, subprocesses.</li>
+<li>The TUI event loop polls crossterm events plus an mpsc channel of engine
+  events; approvals are a oneshot-channel round trip between engine and UI.</li>
+<li>Conversation state is behind a <code>Mutex</code> inside the engine; the TUI holds the
+  only writer.</li>
+</ul>
+<h2 id="storage-layout">Storage layout</h2>
+<pre><code>&lt;config_dir&gt;/
+  .chimpconfig          TOML configuration (versioned)
+  conversations/*.json  one file per conversation
+  logs/chimpchat.log    when [logging] file = true
+  cache/                reserved
+  exports/              /export output when not stdout
+  credentials           consented fallback store (0600), only if keyring absent
+</code></pre>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

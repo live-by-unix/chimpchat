@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firecrawl Integration — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="firecrawl-integration">Firecrawl Integration</h1>
+<p>ChimpChat can research the web through the
+<a href="https://docs.firecrawl.dev/">Firecrawl</a> <strong>v2</strong> API. It is optional: without
+it, chat, file tools, and command execution work normally.</p>
+<h2 id="setup">Setup</h2>
+<ol>
+<li>Get an API key at <a href="https://firecrawl.dev">https://firecrawl.dev</a>.</li>
+<li>Configure in <code>.chimpconfig</code>:</li>
+</ol>
+<pre><code class="language-toml">[firecrawl]
+api_key_credential = &quot;firecrawl-main&quot;   # keyring account, or:
+env_vars = [&quot;FIRECRAWL_API_KEY&quot;]        # env var (recommended)
+search_limit = 5
+max_content_chars = 20000
+</code></pre>
+<p>Or simply <code>export FIRECRAWL_API_KEY=fc-...</code> — <code>env_vars</code> is checked even
+without a <code>[firecrawl]</code> section only if the section exists; add the section
+with <code>env_vars</code> to enable.</p>
+<ol>
+<li>Verify: <code>chimpchat --doctor</code> reports Firecrawl connectivity, or use
+   <code>/web</code> in the TUI.</li>
+</ol>
+<h2 id="what-it-does">What it does</h2>
+<p>Two tools are exposed to the model when Firecrawl is configured:</p>
+<ul>
+<li><code>web_search</code> — <code>POST /v2/search</code> with the query; returns titles, URLs,
+  descriptions, and optionally scraped markdown.</li>
+<li><code>scrape_url</code> — <code>POST /v2/scrape</code>; returns page markdown and metadata
+  (title, source URL).</li>
+</ul>
+<p>Results carry source attribution (title + URL). The model is instructed to
+distinguish sourced information from its own reasoning and not to fabricate
+sources.</p>
+<h2 id="behavior-on-failure">Behavior on failure</h2>
+<ul>
+<li>Missing/invalid key: <code>/web</code> and <code>--doctor</code> report it; chat continues.</li>
+<li>API errors: surfaced as tool errors to the model, which can fall back to
+  its own knowledge or tell you research is unavailable.</li>
+<li>ChimpChat never crashes because Firecrawl failed.</li>
+</ul>
+<h2 id="endpoints-used">Endpoints used</h2>
+<ul>
+<li><code>POST {base}/v2/search</code></li>
+<li><code>POST {base}/v2/scrape</code></li>
+</ul>
+<p><code>base</code> defaults to <code>https://api.firecrawl.dev</code> and can be overridden with
+<code>base_url</code> (e.g. for self-hosted Firecrawl).</p>
+<h2 id="content-limits">Content limits</h2>
+<p><code>max_content_chars</code> truncates scraped content; <code>search_limit</code> caps results
+per query. Referenced web content counts toward the model's context window —
+use <code>/compact</code> if needed.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

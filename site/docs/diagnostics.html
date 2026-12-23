@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostics (`--doctor`) — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="diagnostics-doctor">Diagnostics (<code>--doctor</code>)</h1>
+<p><code>chimpchat --doctor</code> runs a read-only diagnostic pass and prints PASS / WARN /
+FAIL for each check. It works without a TTY and never prints secrets.</p>
+<h2 id="checks">Checks</h2>
+<ul>
+<li>Application version, OS, and architecture.</li>
+<li><code>.chimpconfig</code> existence, parse validity, and schema version.</li>
+<li>Credential-store availability (keyring probe).</li>
+<li>Provider configuration sanity (models reference real providers).</li>
+<li>API connectivity where configured (auth failures surface as WARN/FAIL
+  without exposing keys).</li>
+<li>Firecrawl v2 connectivity when configured.</li>
+<li>Filesystem permissions for config dir, conversations, logs, cache.</li>
+<li>Terminal compatibility.</li>
+<li>Network reachability.</li>
+</ul>
+<h2 id="usage">Usage</h2>
+<pre><code class="language-sh">chimpchat --doctor
+chimpchat --ignorecfg --doctor   # diagnose with clean defaults
+chimpchat --config ./x.toml --doctor
+</code></pre>
+<p>Inside the TUI, <code>/doctor</code> runs the same report.</p>
+<h2 id="repairs">Repairs</h2>
+<p>Doctor does not modify anything. If a check suggests a fix (e.g. "config
+invalid — restore backup?"), apply it manually or via <code>/config</code>. Backups are
+created automatically before config migrations.</p>
+<h2 id="exit-behavior">Exit behavior</h2>
+<p><code>--doctor</code> exits 0 when there are no FAILs, non-zero otherwise — scriptable
+in CI or setup checks.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

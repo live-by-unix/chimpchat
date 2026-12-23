@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting Started — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="getting-started">Getting Started</h1>
+<h2 id="1-install">1. Install</h2>
+<p>Grab a binary from the
+<a href="https://github.com/live-by-unix/chimpchat/releases/latest">latest release</a> or
+build from source — see <a href="installation.html">INSTALLATION.md</a>.</p>
+<h2 id="2-diagnose">2. Diagnose</h2>
+<pre><code class="language-sh">chimpchat --doctor
+</code></pre>
+<p>Fix any FAIL lines before continuing.</p>
+<h2 id="3-add-a-provider">3. Add a provider</h2>
+<p>Store a key:</p>
+<pre><code class="language-sh">chimpchat credentials set openai-main
+# paste your key when prompted
+</code></pre>
+<p>Or export an env var your config references.</p>
+<h2 id="4-configure-a-model">4. Configure a model</h2>
+<p>Create <code>.chimpconfig</code> in the config directory (see
+<a href="configuration.html">CONFIGURATION.md</a>):</p>
+<pre><code class="language-toml">version = 1
+default_model = &quot;gpt-4o&quot;
+
+[[providers]]
+name = &quot;openai&quot;
+kind = &quot;openai&quot;
+env_vars = [&quot;OPENAI_API_KEY&quot;]
+
+[[models]]
+name = &quot;gpt-4o&quot;
+provider = &quot;openai&quot;
+model_id = &quot;gpt-4o&quot;
+context_window = 128000
+</code></pre>
+<p><code>chimpchat --print-config</code> prints a full annotated example.</p>
+<h2 id="5-launch">5. Launch</h2>
+<pre><code class="language-sh">chimpchat
+</code></pre>
+<p>Type a message, or <code>/help</code> for commands. Try:</p>
+<pre><code class="language-text">/reference add README.md
+&gt; summarize this file
+</code></pre>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="providers.html">Providers</a> — OpenAI, Anthropic, Gemini, compatible endpoints</li>
+<li><a href="slash-commands.html">Slash commands</a> — the full command reference</li>
+<li><a href="permissions.html">Permissions</a> — how approvals and safety work</li>
+<li><a href="firecrawl.html">Firecrawl</a> — optional web research</li>
+</ul>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

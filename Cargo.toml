@@ -1,0 +1,65 @@
+[package]
+name = "chimpchat"
+version = "1.0.0"
+edition = "2021"
+license = "BSD-3-Clause"
+description = "ChimpChat is a powerful, cross-platform AI agent for your terminal."
+repository = "https://github.com/live-by-unix/chimpchat"
+homepage = "https://live-by-unix.github.io/chimpchat/"
+authors = ["live-by-unix"]
+readme = "README.md"
+rust-version = "1.85"
+
+[[bin]]
+name = "chimpchat"
+path = "src/main.rs"
+
+[lib]
+name = "chimpchat"
+path = "src/lib.rs"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+dirs = "6"
+futures = "0.3"
+futures-util = "0.3"
+keyring = { version = "3", features = ["linux-native"] }
+ratatui = "0.29"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+shell-words = "1"
+similar = "2"
+syntect = { version = "5", default-features = false, features = [
+    "default-syntaxes",
+    "default-themes",
+    "parsing",
+    "regex-fancy",
+    "dump-load",
+    "dump-create",
+] }
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-width = "0.2"
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"
+tokio-test = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

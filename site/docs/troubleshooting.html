@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="troubleshooting">Troubleshooting</h1>
+<h2 id="chimpchat-doctor-reports-fail"><code>chimpchat --doctor</code> reports FAIL</h2>
+<p>Run <code>chimpchat --doctor</code> first — it pinpoints the problem. Common causes:</p>
+<ul>
+<li><strong>No config / invalid config</strong> — run <code>chimpchat --print-config &gt; ~/.config/chimpchat/.chimpconfig</code> and edit, or use <code>/config</code>.</li>
+<li><strong>Credential store unavailable</strong> — on headless Linux, install <code>gnome-keyring</code> or <code>kwallet</code>; or consent to the fallback file when prompted.</li>
+<li><strong>Provider unreachable</strong> — check <code>base_url</code>, VPN/proxy, and that the endpoint supports the API kind you configured.</li>
+<li><strong>Model references unknown provider</strong> — <code>[[models]].provider</code> must match a <code>[[providers]].name</code>.</li>
+</ul>
+<h2 id="tui-wont-start">TUI won't start</h2>
+<ul>
+<li>Must run in a real terminal (TTY). Over plain pipes use
+  <code>chimpchat --prompt "..."</code>.</li>
+<li>Very small terminals get a minimal fallback layout; resize larger for the
+  full UI.</li>
+<li><code>--no-color</code> helps on limited terminals.</li>
+</ul>
+<h2 id="no-credential-found-for-provider">"no credential found for provider"</h2>
+<p>The provider's <code>credential</code>/<code>env_vars</code> resolved to nothing. Either export the
+env var, run <code>chimpchat credentials set NAME</code>, or fix the reference in
+<code>.chimpconfig</code>.</p>
+<h2 id="streaming-looks-broken-hangs">Streaming looks broken / hangs</h2>
+<ul>
+<li>Some OpenAI-compatible endpoints lack SSE. Set <code>no_stream = true</code> on the
+  provider.</li>
+<li>Check <code>timeout_secs</code>; raise it for slow local models.</li>
+<li><code>--debug</code> writes detailed logs to <code>logs/chimpchat.log</code>.</li>
+</ul>
+<h2 id="tool-calls-fail-with-permission-errors">Tool calls fail with permission errors</h2>
+<ul>
+<li>The path may be outside <code>permissions.workspace</code>/<code>extra_roots</code> — adjust
+  config or <code>/reference</code> the right directory.</li>
+<li><code>deny_paths</code> may match; check <code>[permissions]</code>.</li>
+<li>In <code>ask</code> mode, denying an approval produces a tool error, not a crash.</li>
+</ul>
+<h2 id="context-window-errors">Context window errors</h2>
+<ul>
+<li><code>/tokens</code> shows usage; <code>/compact</code> summarizes older messages.</li>
+<li>Reduce <code>max_content_chars</code> for Firecrawl or reference fewer/smaller files.</li>
+</ul>
+<h2 id="weird-terminal-state-after-exit">Weird terminal state after exit</h2>
+<p>ChimpChat restores the terminal on exit, error, and panic. If the terminal is
+still odd, run <code>reset</code> or <code>stty sane</code> in your shell, then <code>chimpchat --debug</code>
+to capture what happened.</p>
+<h2 id="getting-help">Getting help</h2>
+<ul>
+<li><code>chimpchat --doctor</code></li>
+<li><code>/doctor</code> inside the TUI</li>
+<li><a href="https://github.com/live-by-unix/chimpchat/issues">GitHub issues</a></li>
+</ul>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

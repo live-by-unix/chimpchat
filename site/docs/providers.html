@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Providers — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="providers">Providers</h1>
+<p>ChimpChat supports four provider kinds. Configure them as <code>[[providers]]</code>
+entries in <code>.chimpconfig</code>; each <code>[[models]]</code> entry references a provider by
+name.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>API</th>
+<th>Default base URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openai</code></td>
+<td>OpenAI Chat Completions</td>
+<td><code>https://api.openai.com/v1</code></td>
+</tr>
+<tr>
+<td><code>openai-compatible</code></td>
+<td>OpenAI-compatible</td>
+<td>none — you must set <code>base_url</code></td>
+</tr>
+<tr>
+<td><code>gemini</code></td>
+<td>Google Gemini <code>generateContent</code></td>
+<td><code>https://generativelanguage.googleapis.com/v1beta</code></td>
+</tr>
+<tr>
+<td><code>anthropic</code></td>
+<td>Anthropic Messages</td>
+<td><code>https://api.anthropic.com</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="openai">OpenAI</h2>
+<pre><code class="language-toml">[[providers]]
+name = &quot;openai&quot;
+kind = &quot;openai&quot;
+env_vars = [&quot;OPENAI_API_KEY&quot;]
+
+[[models]]
+name = &quot;gpt-4o&quot;
+provider = &quot;openai&quot;
+model_id = &quot;gpt-4o&quot;
+context_window = 128000
+</code></pre>
+<p>Supports streaming, tool calling, and usage reporting where the API provides
+them.</p>
+<h2 id="anthropic-claude">Anthropic (Claude)</h2>
+<pre><code class="language-toml">[[providers]]
+name = &quot;anthropic&quot;
+kind = &quot;anthropic&quot;
+env_vars = [&quot;ANTHROPIC_API_KEY&quot;]
+
+[[models]]
+name = &quot;claude-sonnet&quot;
+provider = &quot;anthropic&quot;
+model_id = &quot;claude-sonnet-4-5&quot;
+context_window = 200000
+</code></pre>
+<p>Uses the Messages API with SSE streaming and tool use.</p>
+<h2 id="google-gemini">Google Gemini</h2>
+<pre><code class="language-toml">[[providers]]
+name = &quot;gemini&quot;
+kind = &quot;gemini&quot;
+env_vars = [&quot;GEMINI_API_KEY&quot;, &quot;GOOGLE_API_KEY&quot;]
+
+[[models]]
+name = &quot;gemini-pro&quot;
+provider = &quot;gemini&quot;
+model_id = &quot;gemini-2.5-pro&quot;
+context_window = 1048576
+</code></pre>
+<h2 id="openai-compatible-endpoints">OpenAI-compatible endpoints</h2>
+<p>Any service implementing the OpenAI chat-completions schema works:</p>
+<pre><code class="language-toml">[[providers]]
+name = &quot;groq&quot;
+kind = &quot;openai-compatible&quot;
+base_url = &quot;https://api.groq.com/openai/v1&quot;
+env_vars = [&quot;GROQ_API_KEY&quot;]
+
+[[models]]
+name = &quot;llama-3.3-70b&quot;
+provider = &quot;groq&quot;
+model_id = &quot;llama-3.3-70b-versatile&quot;
+</code></pre>
+<p>Other examples: OpenRouter (<code>https://openrouter.ai/api/v1</code>), Together,
+Fireworks, vLLM (<code>http://localhost:8000/v1</code>), llama.cpp
+(<code>http://localhost:8080/v1</code>), LM Studio.</p>
+<h3 id="capability-detection">Capability detection</h3>
+<p>Not every compatible endpoint supports identical features. ChimpChat:</p>
+<ul>
+<li>Uses SSE streaming when available; falls back to a single non-streaming
+  request when <code>no_stream = true</code> or the endpoint doesn't stream.</li>
+<li>Sends tool definitions only when the model's capabilities allow; endpoints
+  that reject <code>tools</code> will surface a clear provider error.</li>
+<li>Reads <code>usage</code> fields when present; <code>/tokens</code> and <code>/cost</code> show what is
+  reported.</li>
+</ul>
+<h2 id="authentication">Authentication</h2>
+<p>See <a href="authentication.html">authentication</a>. API-key auth is supported for all
+providers. ChimpChat does not implement proprietary first-party CLI login
+flows.</p>
+<h2 id="switching-models">Switching models</h2>
+<ul>
+<li><code>/modelnow NAME</code> inside the TUI.</li>
+<li><code>--model NAME</code> at launch.</li>
+<li><code>default_model</code> in <code>.chimpconfig</code>.</li>
+</ul>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

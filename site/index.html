@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChimpChat — Your terminal. Your models. Your agent.</title>
+<meta name="description" content="ChimpChat is a cross-platform AI agent for your terminal. Chat with multiple AI providers, research the web with Firecrawl, create and edit files, and execute commands through a secure, extensible Rust TUI.">
+<meta property="og:title" content="ChimpChat">
+<meta property="og:description" content="Your terminal. Your models. Your agent.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav>
+      <a href="/docs/index.html">Docs</a>
+      <a href="https://github.com/live-by-unix/chimpchat">GitHub</a>
+      <a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="tagline">Your terminal. Your models. Your agent.</p>
+    <h1>ChimpChat</h1>
+    <p class="sub">A cross-platform AI agent that runs entirely in your
+    terminal. Chat with multiple providers, research the web, create and edit
+    files, and execute commands — through a secure, permissioned Rust TUI.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/live-by-unix/chimpchat/releases/latest">Download</a>
+      <a class="btn btn-ghost" href="/docs/getting-started.html">Get started</a>
+      <a class="btn btn-ghost" href="https://github.com/live-by-unix/chimpchat">View source</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Features</h2>
+    <div class="grid">
+      <div class="card"><h3>Multi-provider</h3><p>OpenAI, Anthropic Claude, Google Gemini, and any OpenAI-compatible endpoint — Groq, OpenRouter, vLLM, llama.cpp, self-hosted.</p></div>
+      <div class="card"><h3>Streaming TUI</h3><p>Markdown rendering, syntax-highlighted code, scrollback, approvals, and responsive layouts in a polished terminal interface.</p></div>
+      <div class="card"><h3>Real agent tools</h3><p>Read, create, edit, and delete files; search directories; run commands with timeouts and output limits.</p></div>
+      <div class="card"><h3>Permission system</h3><p>Operations are classified read/write/destructive/privileged. Dangerous actions always require approval — even in bypass mode.</p></div>
+      <div class="card"><h3>Web research</h3><p>Optional Firecrawl v2 integration for web search and page scraping with source attribution.</p></div>
+      <div class="card"><h3>Persistent history</h3><p>Conversations are saved, searchable, resumable, compactable, and exportable to Markdown.</p></div>
+      <div class="card"><h3>Secure credentials</h3><p>API keys live in the OS credential store — Keychain, Credential Manager, or Secret Service. Never in config files.</p></div>
+      <div class="card"><h3>Diagnostics</h3><p><code>chimpchat --doctor</code> verifies config, credentials, connectivity, and storage with PASS/WARN/FAIL output.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Providers</h2>
+    <table>
+      <tr><th>Provider</th><th>Kind</th><th>Notes</th></tr>
+      <tr><td>OpenAI</td><td><code>openai</code></td><td>API-key auth, streaming, tool calling, usage</td></tr>
+      <tr><td>Anthropic</td><td><code>anthropic</code></td><td>Claude Messages API, SSE streaming, tool use</td></tr>
+      <tr><td>Google</td><td><code>gemini</code></td><td>Gemini generateContent API, function calling</td></tr>
+      <tr><td>Compatible</td><td><code>openai-compatible</code></td><td>Groq, OpenRouter, vLLM, llama.cpp, LM Studio, any OpenAI-shaped endpoint</td></tr>
+    </table>
+    <p>Not tied to one company or one model. <a href="/docs/providers.html">Provider guide</a> · <a href="/docs/custom-endpoints.html">Custom endpoints</a></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>See it in action</h2>
+    <p>Real output from <code>chimpchat --doctor</code>:</p>
+    <div class="term"><span class="pass">[PASS]</span> application version                    1.0.0
+<span class="pass">[PASS]</span> platform                               linux x86_64
+<span class="warn">[WARN]</span> config file                            .chimpconfig not found; defaults in use
+<span class="pass">[PASS]</span> config validity                        schema valid
+<span class="pass">[PASS]</span> credential store                       OS credential store reachable
+<span class="warn">[WARN]</span> providers                              no providers configured
+<span class="warn">[WARN]</span> models                                 no models configured
+<span class="pass">[PASS]</span> config dir                             ~/.config/chimpchat
+<span class="pass">[PASS]</span> conversations dir                      ~/.config/chimpchat/conversations
+<span class="warn">[WARN]</span> network connectivity                   HTTP 403 Forbidden
+<span class="pass">[PASS]</span> firecrawl                              not configured (optional)
+---------------------
+0 check(s) failed, 4 warning(s)</div>
+    <p style="margin-top:1rem">Inside the TUI, <code>/help</code> lists all 37 commands and <code>/shortcuts</code> shows keybindings.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Install</h2>
+    <div class="grid">
+      <div class="card"><h3>Linux</h3><p><code>chimpchat-v*-x86_64-unknown-linux-gnu.tar.gz</code> and <code>aarch64</code> builds on the releases page.</p></div>
+      <div class="card"><h3>macOS</h3><p><code>x86_64-apple-darwin</code> and <code>aarch64-apple-darwin</code> archives.</p></div>
+      <div class="card"><h3>Windows</h3><p><code>x86_64-pc-windows-msvc</code> and <code>aarch64-pc-windows-msvc</code> ZIPs.</p></div>
+      <div class="card"><h3>From source</h3><p><code>cargo install --git https://github.com/live-by-unix/chimpchat chimpchat</code> — Rust 1.85+.</p></div>
+    </div>
+    <p style="margin-top:1rem"><a class="btn btn-primary" href="https://github.com/live-by-unix/chimpchat/releases/latest">Get binaries &amp; SHA-256 checksums</a></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Documentation</h2>
+    <p>Guides for every part of ChimpChat — from first run to the security model.</p>
+    <p><a class="btn btn-ghost" href="/docs/index.html">Browse the docs</a></p>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    Built with Rust, Ratatui, and Tokio.
+    <a href="https://github.com/live-by-unix/chimpchat">GitHub</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

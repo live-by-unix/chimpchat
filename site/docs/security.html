@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="security">Security</h1>
+<p>ChimpChat is an agentic tool — it can read files, write files, and run
+commands. This page summarizes the practical security posture; the full
+design is in <a href="security-model.html">SECURITY_MODEL.md</a>.</p>
+<h2 id="defaults-are-safe">Defaults are safe</h2>
+<ul>
+<li><code>approval_mode = "ask"</code> prompts for anything beyond provably-safe reads.</li>
+<li>Filesystem access is confined to the workspace and <code>extra_roots</code>.</li>
+<li>Dangerous and privileged operations always require approval.</li>
+</ul>
+<h2 id="credentials">Credentials</h2>
+<ul>
+<li>API keys live in the OS credential store or environment variables — never
+  in <code>.chimpconfig</code>, logs, or exports.</li>
+<li><code>--doctor</code> and errors never print secret values.</li>
+</ul>
+<h2 id="command-execution">Command execution</h2>
+<ul>
+<li>Simple commands run as structured argv (no shell injection).</li>
+<li>Compound commands go through your shell explicitly and show the full
+  command in the approval prompt.</li>
+<li>Timeouts and output caps are enforced; children are killed on cancel.</li>
+</ul>
+<h2 id="reporting-vulnerabilities">Reporting vulnerabilities</h2>
+<p>See <a href="security.html">SECURITY.md</a> — please report privately via GitHub
+private vulnerability reporting.</p>
+<h2 id="hardening-checklist">Hardening checklist</h2>
+<ol>
+<li>Keep <code>approval_mode = "ask"</code> for sensitive directories.</li>
+<li>Set <code>deny_paths</code> for secrets (<code>~/.ssh</code>, <code>./.env</code>, credential dirs).</li>
+<li>Set <code>deny_commands</code> for commands you never want run.</li>
+<li>Prefer HTTPS provider endpoints; HTTP only for localhost.</li>
+<li>Run <code>chimpchat --doctor</code> after config changes.</li>
+<li>Review <code>/permissions</code> and <code>/status</code> periodically.</li>
+</ol>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

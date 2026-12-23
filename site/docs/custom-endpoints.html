@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Endpoints — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="custom-endpoints">Custom Endpoints</h1>
+<p>ChimpChat is not tied to one provider. Any endpoint that speaks a supported
+API can be added through <code>.chimpconfig</code>.</p>
+<h2 id="openai-compatible-servers">OpenAI-compatible servers</h2>
+<p>Works with Groq, OpenRouter, Together, Fireworks, Ollama (via its OpenAI
+shim), vLLM, llama.cpp, LM Studio, and similar services.</p>
+<pre><code class="language-toml">[[providers]]
+name = &quot;my-server&quot;
+kind = &quot;openai-compatible&quot;
+base_url = &quot;https://your-endpoint.example.com/v1&quot;
+credential = &quot;my-server-key&quot;        # keyring account name
+env_vars = [&quot;MY_SERVER_API_KEY&quot;]    # env vars tried first
+timeout_secs = 60
+no_stream = false
+</code></pre>
+<p><code>base_url</code> should be the API root including the version path (e.g. <code>/v1</code>).
+ChimpChat appends <code>/chat/completions</code>.</p>
+<h3 id="validation">Validation</h3>
+<ul>
+<li><code>base_url</code> must parse as an <code>http</code>/<code>https</code> URL.</li>
+<li>Connection failures produce a clear provider error, not a crash.</li>
+<li>Plain HTTP is permitted (needed for localhost servers); prefer HTTPS for
+  remote endpoints.</li>
+</ul>
+<h2 id="self-hosted-models">Self-hosted models</h2>
+<p>For llama.cpp / vLLM / Ollama:</p>
+<pre><code class="language-toml">[[providers]]
+name = &quot;local-llm&quot;
+kind = &quot;openai-compatible&quot;
+base_url = &quot;http://127.0.0.1:8080/v1&quot;
+no_stream = true    # set if your server lacks SSE
+
+[[models]]
+name = &quot;local&quot;
+provider = &quot;local-llm&quot;
+model_id = &quot;local-model&quot;
+context_window = 8192
+</code></pre>
+<p>If the server requires no authentication, leave <code>credential</code> unset and
+<code>env_vars</code> empty; ChimpChat will send no <code>Authorization</code> header. Some servers
+still expect <em>some</em> bearer token — set a dummy env var if needed.</p>
+<h2 id="custom-headers">Custom headers</h2>
+<pre><code class="language-toml">headers = [[&quot;X-Tenant&quot;, &quot;acme&quot;], [&quot;X-Request-Source&quot;, &quot;chimpchat&quot;]]
+</code></pre>
+<p>Values may reference environment variables as <code>${VAR_NAME}</code>.</p>
+<h2 id="timeouts-and-streaming">Timeouts and streaming</h2>
+<ul>
+<li><code>timeout_secs</code> bounds each HTTP request.</li>
+<li><code>no_stream = true</code> forces a single request/response instead of SSE — useful
+  for minimal servers.</li>
+<li>If streaming breaks mid-response, the partial text is preserved and the
+  error is reported; the conversation is not corrupted.</li>
+</ul>
+<h2 id="capability-matrix">Capability matrix</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>openai</th>
+<th>openai-compatible</th>
+<th>gemini</th>
+<th>anthropic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Streaming</td>
+<td>yes</td>
+<td>yes*</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Tool calling</td>
+<td>yes</td>
+<td>yes*</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Usage reporting</td>
+<td>yes</td>
+<td>varies</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p><code>*</code> depends on the endpoint; configure <code>no_stream</code> and model
+<code>capabilities</code> accordingly.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

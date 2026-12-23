@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permissions and Safety — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="permissions-and-safety">Permissions and Safety</h1>
+<p>Every operation the agent performs — file or command — is classified before
+it runs. Classification, not a blacklist, drives the decision.</p>
+<h2 id="operation-classes">Operation classes</h2>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Meaning</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read</td>
+<td>No mutation</td>
+<td><code>read_file</code>, <code>list_dir</code>, <code>search_files</code> inside roots</td>
+</tr>
+<tr>
+<td>Write</td>
+<td>Creates/modifies inside roots</td>
+<td><code>write_file</code>, <code>edit_file</code>, <code>mkdir</code></td>
+</tr>
+<tr>
+<td>Destructive</td>
+<td>Irreversible or boundary-crossing</td>
+<td>deletes, writes outside roots</td>
+</tr>
+<tr>
+<td>Dangerous</td>
+<td>Pattern-matched risky commands</td>
+<td><code>rm -rf</code>, <code>mkfs</code>, <code>dd</code>, fork bombs</td>
+</tr>
+<tr>
+<td>Privileged</td>
+<td>Escalation/system-level</td>
+<td><code>sudo</code>, <code>su</code>, package installs, boot config</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Outbound requests</td>
+<td><code>web_search</code>, <code>scrape_url</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="path-policy">Path policy</h2>
+<p><code>PathPolicy</code> resolves each path (handling <code>..</code> and symlinks) and classifies it:</p>
+<ul>
+<li><code>Allowed</code> — inside the workspace or <code>extra_roots</code>.</li>
+<li><code>Outside</code> — resolvable but outside all roots → destructive-tier approval.</li>
+<li><code>Denied</code> — matches <code>deny_paths</code> → refused outright.</li>
+</ul>
+<h2 id="approval-modes">Approval modes</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ask</code> (default)</td>
+<td>Prompt for anything beyond safe reads/allow-listed commands</td>
+</tr>
+<tr>
+<td><code>auto</code></td>
+<td>Auto-approve permitted ops; dangerous/destructive/privileged still prompt</td>
+</tr>
+<tr>
+<td><code>bypass</code></td>
+<td>Minimal prompts; <strong>all</strong> protections remain</td>
+</tr>
+</tbody>
+</table>
+<p><code>/auto</code> and <code>/bypass</code> toggle modes at runtime. <code>/bypass</code> requires running the
+command twice. Neither mode disables path validation, deny rules, or the
+destructive/privileged gates.</p>
+<h2 id="what-always-requires-approval">What always requires approval</h2>
+<ul>
+<li>Recursive deletion.</li>
+<li>Any write/delete outside allowed roots.</li>
+<li>Dangerous-pattern commands.</li>
+<li>Privileged commands — in <strong>every</strong> mode, including bypass.</li>
+<li>Overwriting existing files (shows a diff preview in the approval prompt).</li>
+</ul>
+<h2 id="configuration">Configuration</h2>
+<pre><code class="language-toml">[permissions]
+workspace = &quot;/path/to/project&quot;
+extra_roots = [&quot;/srv/shared&quot;]
+deny_paths = [&quot;./.ssh&quot;, &quot;./secrets&quot;]
+deny_commands = [&quot;shutdown&quot;, &quot;reboot&quot;]
+allow_commands = [&quot;cargo&quot;, &quot;git status&quot;, &quot;ls -la&quot;]
+auto_approve_writes = false
+
+approval_mode = &quot;ask&quot;
+</code></pre>
+<p>See <a href="security-model.html">SECURITY_MODEL.md</a> for the full design.</p>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

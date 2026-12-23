@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval Modes: /auto and /bypass — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="approval-modes-auto-and-bypass">Approval Modes: /auto and /bypass</h1>
+<h2 id="auto">/auto</h2>
+<p>Toggles <code>approval_mode</code> between <code>ask</code> and <code>auto</code>.</p>
+<p>In <code>auto</code> mode, operations classified as permitted — reads inside roots,
+writes inside roots (unless <code>auto_approve_writes</code> semantics apply), and
+allow-listed/safe commands — run without prompting. Operations classified as
+destructive, dangerous, or privileged <strong>still prompt</strong>.</p>
+<p><code>/auto</code> never authorizes:</p>
+<ul>
+<li>Privileged or privilege-escalation commands.</li>
+<li>Recursive or out-of-root deletion.</li>
+<li>Dangerous-pattern commands.</li>
+<li>Writes outside allowed roots.</li>
+</ul>
+<h2 id="bypass">/bypass</h2>
+<p>Toggles <code>approval_mode</code> to <code>bypass</code>, which minimizes prompts further.</p>
+<p><code>/bypass</code> requires issuing the command <strong>twice</strong> — the first run prints a
+warning and arms the mode; the second confirms. It is never enabled silently.</p>
+<p>Even in <code>bypass</code> mode, the following remain enforced:</p>
+<ul>
+<li>Filesystem boundary checks (path policy, traversal/symlink detection).</li>
+<li><code>deny_paths</code> and <code>deny_commands</code>.</li>
+<li>Destructive and privileged operation gating — these still require
+  approval.</li>
+<li>Command timeouts, output limits, and process cleanup.</li>
+</ul>
+<p><code>/bypass</code> does <strong>not</strong> disable the safety system; it only reduces prompts for
+operations that would otherwise ask. Treat it as "trust me for routine work,"
+not "disable safety."</p>
+<h2 id="when-to-use-what">When to use what</h2>
+<ul>
+<li><code>ask</code> — default; best for unfamiliar projects or sensitive directories.</li>
+<li><code>auto</code> — routine development where you trust file edits and safe commands.</li>
+<li><code>bypass</code> — scripted/long sessions where prompts are disruptive; keep
+  <code>deny_paths</code> tight.</li>
+</ul>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

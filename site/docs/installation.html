@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="installation">Installation</h1>
+<h2 id="prebuilt-binaries">Prebuilt binaries</h2>
+<p>Prebuilt archives are attached to each
+<a href="https://github.com/live-by-unix/chimpchat/releases">GitHub Release</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Rust target</th>
+<th>Archive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows x86_64</td>
+<td><code>x86_64-pc-windows-msvc</code></td>
+<td><code>chimpchat-v&lt;VER&gt;-x86_64-pc-windows-msvc.zip</code></td>
+</tr>
+<tr>
+<td>Windows ARM64</td>
+<td><code>aarch64-pc-windows-msvc</code></td>
+<td><code>chimpchat-v&lt;VER&gt;-aarch64-pc-windows-msvc.zip</code></td>
+</tr>
+<tr>
+<td>macOS Intel</td>
+<td><code>x86_64-apple-darwin</code></td>
+<td><code>chimpchat-v&lt;VER&gt;-x86_64-apple-darwin.tar.gz</code></td>
+</tr>
+<tr>
+<td>macOS Apple Silicon</td>
+<td><code>aarch64-apple-darwin</code></td>
+<td><code>chimpchat-v&lt;VER&gt;-aarch64-apple-darwin.tar.gz</code></td>
+</tr>
+<tr>
+<td>Linux x86_64</td>
+<td><code>x86_64-unknown-linux-gnu</code></td>
+<td><code>chimpchat-v&lt;VER&gt;-x86_64-unknown-linux-gnu.tar.gz</code></td>
+</tr>
+<tr>
+<td>Linux ARM64</td>
+<td><code>aarch64-unknown-linux-gnu</code></td>
+<td><code>chimpchat-v&lt;VER&gt;-aarch64-unknown-linux-gnu.tar.gz</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="linux-notes">Linux notes</h3>
+<p>The Linux builds target <code>unknown-linux-gnu</code> and are built on recent stable
+distros. They require a reasonably modern glibc (built on Ubuntu 24.04 /
+glibc 2.39 toolchain; glibc &gt;= 2.35 is expected to work). Static-musl builds
+are not currently published.</p>
+<p>Windows builds are MSVC binaries and run in Windows Terminal, PowerShell, and
+<code>cmd.exe</code>. On Windows, credential storage uses Windows Credential Manager via
+the <code>keyring</code> crate.</p>
+<h3 id="verifying-downloads">Verifying downloads</h3>
+<p>Every release publishes <code>SHA256SUMS</code>. Verify before installing:</p>
+<pre><code class="language-sh">sha256sum -c SHA256SUMS --ignore-missing
+# or on macOS:
+shasum -a 256 -c SHA256SUMS --ignore-missing
+</code></pre>
+<h3 id="installing">Installing</h3>
+<pre><code class="language-sh"># Linux / macOS
+tar xzf chimpchat-v*-&lt;target&gt;.tar.gz
+sudo install -m 0755 chimpchat /usr/local/bin/chimpchat
+# or keep it local:
+install -m 0755 chimpchat ~/.local/bin/chimpchat
+</code></pre>
+<p>On Windows, extract the ZIP and run <code>chimpchat.exe</code> from a terminal, or add its
+directory to your <code>PATH</code>.</p>
+<h2 id="from-source">From source</h2>
+<p>Requirements: Rust 1.85+ (<code>rustup</code> recommended), a C toolchain for
+dependencies on some platforms.</p>
+<pre><code class="language-sh">git clone https://github.com/live-by-unix/chimpchat
+cd chimpchat
+cargo build --release
+./target/release/chimpchat --version
+</code></pre>
+<p>Install system-wide with Cargo:</p>
+<pre><code class="language-sh">cargo install --path . --locked
+</code></pre>
+<h2 id="post-install-checks">Post-install checks</h2>
+<pre><code class="language-sh">chimpchat --version
+chimpchat --doctor
+</code></pre>
+<p><code>--doctor</code> validates the config file, credential store availability, provider
+connectivity, storage directories, and terminal compatibility. It prints
+PASS / WARN / FAIL lines and never prints secrets.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>TUI won't start over SSH without a TTY</strong> — run inside a real terminal or
+  use <code>chimpchat --prompt "..."</code> for non-interactive use.</li>
+<li><strong>Credential store unavailable</strong> (e.g. headless Linux without Secret
+  Service) — ChimpChat refuses silent plaintext fallback. See
+  <a href="docs/configuration.md#credentials">docs/configuration.md</a>.</li>
+<li><strong><code>--ignorecfg</code> ignores everything</strong> — expected; it is a clean-room mode for
+  debugging and untrusted configs.</li>
+</ul>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>

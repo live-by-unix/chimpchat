@@ -1,0 +1,17 @@
+node_modules/
+target/
+*.rs.bk
+.DS_Store
+
+# Secrets — never commit credentials or local config
+.chimpconfig.local
+credentials
+*.key
+*.pem
+.env
+.env.*
+
+# OS/editor noise
+.idea/
+.vscode/
+*.swp

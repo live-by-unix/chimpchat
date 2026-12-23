@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slash Commands — ChimpChat</title>
+<meta name="description" content="ChimpChat — your terminal. Your models. Your agent. A cross-platform AI agent for your terminal.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark">C</span> ChimpChat</a>
+    <nav><a href="/">Home</a><a href="/docs/getting-started.html" class="active">Docs</a><a href="https://github.com/live-by-unix/chimpchat">GitHub</a><a href="https://github.com/live-by-unix/chimpchat/releases">Releases</a></nav>
+  </div>
+</header>
+<main class="wrap docs">
+<h1 id="slash-commands">Slash Commands</h1>
+<p>Type <code>/</code> in the input box for completions. All commands are registered in a
+central registry; <code>/help</code> always reflects what is actually available.</p>
+<h2 id="essential">Essential</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Usage</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/help</code></td>
+<td><code>/help</code></td>
+<td>List all commands and descriptions</td>
+</tr>
+<tr>
+<td><code>/config</code></td>
+<td><code>/config</code></td>
+<td>Show/edit configuration guidance</td>
+</tr>
+<tr>
+<td><code>/modelnow</code></td>
+<td><code>/modelnow NAME</code></td>
+<td>Switch the active model</td>
+</tr>
+<tr>
+<td><code>/models</code></td>
+<td><code>/models</code></td>
+<td>List configured models</td>
+</tr>
+<tr>
+<td><code>/providers</code></td>
+<td><code>/providers</code></td>
+<td>List configured providers</td>
+</tr>
+<tr>
+<td><code>/reference</code></td>
+<td><code>/reference add PATH...</code>, <code>/reference list</code>, <code>/reference remove NAME</code>, <code>/reference clear</code></td>
+<td>Manage file references</td>
+</tr>
+<tr>
+<td><code>/auto</code></td>
+<td><code>/auto</code></td>
+<td>Toggle auto-approval of permitted operations</td>
+</tr>
+<tr>
+<td><code>/bypass</code></td>
+<td><code>/bypass</code></td>
+<td>Reduce prompts (requires double confirmation)</td>
+</tr>
+<tr>
+<td><code>/permissions</code></td>
+<td><code>/permissions</code></td>
+<td>Show the permission configuration</td>
+</tr>
+<tr>
+<td><code>/doctor</code></td>
+<td><code>/doctor</code></td>
+<td>Run diagnostics</td>
+</tr>
+<tr>
+<td><code>/version</code></td>
+<td><code>/version</code></td>
+<td>Show version info</td>
+</tr>
+<tr>
+<td><code>/status</code></td>
+<td><code>/status</code></td>
+<td>Show session status</td>
+</tr>
+<tr>
+<td><code>/quit</code>, <code>/exit</code></td>
+<td></td>
+<td>Exit ChimpChat</td>
+</tr>
+</tbody>
+</table>
+<h2 id="conversation">Conversation</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Usage</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/new</code></td>
+<td><code>/new</code></td>
+<td>Start a new conversation</td>
+</tr>
+<tr>
+<td><code>/clear</code></td>
+<td><code>/clear</code></td>
+<td>Clear the visible history</td>
+</tr>
+<tr>
+<td><code>/history</code></td>
+<td><code>/history</code></td>
+<td>Show conversation history</td>
+</tr>
+<tr>
+<td><code>/resume</code></td>
+<td><code>/resume [ID]</code></td>
+<td>Resume a stored conversation</td>
+</tr>
+<tr>
+<td><code>/rename</code></td>
+<td><code>/rename TITLE</code></td>
+<td>Rename the current conversation</td>
+</tr>
+<tr>
+<td><code>/search</code></td>
+<td><code>/search QUERY</code></td>
+<td>Search stored conversations</td>
+</tr>
+<tr>
+<td><code>/export</code></td>
+<td><code>/export [FILE]</code></td>
+<td>Export to Markdown</td>
+</tr>
+<tr>
+<td><code>/copy</code></td>
+<td><code>/copy</code></td>
+<td>Copy the last response</td>
+</tr>
+<tr>
+<td><code>/undo</code></td>
+<td><code>/undo</code></td>
+<td>Revert the last exchange</td>
+</tr>
+<tr>
+<td><code>/redo</code></td>
+<td><code>/redo</code></td>
+<td>Reapply it</td>
+</tr>
+<tr>
+<td><code>/compact</code></td>
+<td><code>/compact</code></td>
+<td>Summarize older context</td>
+</tr>
+<tr>
+<td><code>/reset</code></td>
+<td><code>/reset</code></td>
+<td>Reset session state</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inspection">Inspection</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Usage</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/tokens</code></td>
+<td><code>/tokens</code></td>
+<td>Show token usage</td>
+</tr>
+<tr>
+<td><code>/cost</code></td>
+<td><code>/cost</code></td>
+<td>Estimate cost from configured prices</td>
+</tr>
+<tr>
+<td><code>/tools</code></td>
+<td><code>/tools</code></td>
+<td>List available tools</td>
+</tr>
+<tr>
+<td><code>/web</code></td>
+<td><code>/web</code></td>
+<td>Show Firecrawl/web status</td>
+</tr>
+<tr>
+<td><code>/files</code></td>
+<td><code>/files</code></td>
+<td>List referenced files</td>
+</tr>
+<tr>
+<td><code>/terminal</code></td>
+<td><code>/terminal</code></td>
+<td>Show execution settings</td>
+</tr>
+<tr>
+<td><code>/theme</code></td>
+<td><code>/theme [dark\|light]</code></td>
+<td>Show or set the theme</td>
+</tr>
+<tr>
+<td><code>/settings</code></td>
+<td><code>/settings</code></td>
+<td>Show effective settings</td>
+</tr>
+<tr>
+<td><code>/shortcuts</code></td>
+<td><code>/shortcuts</code></td>
+<td>List keyboard shortcuts</td>
+</tr>
+<tr>
+<td><code>/feedback</code></td>
+<td><code>/feedback TEXT</code></td>
+<td>Record feedback locally</td>
+</tr>
+</tbody>
+</table>
+<h2 id="approval-modes">Approval modes</h2>
+<ul>
+<li><code>/auto</code> toggles between <code>ask</code> and <code>auto</code>. In <code>auto</code>, permitted operations
+  run without prompting; destructive, dangerous, and privileged operations
+  still ask.</li>
+<li><code>/bypass</code> toggles <code>bypass</code> mode. It requires issuing the command twice.
+  Even in bypass, filesystem boundaries and destructive/privileged gating
+  remain enforced.</li>
+</ul>
+<h2 id="keyboard-shortcuts">Keyboard shortcuts</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Enter</code></td>
+<td>Send input</td>
+</tr>
+<tr>
+<td><code>Shift+Enter</code> / <code>Alt+Enter</code></td>
+<td>Newline in input</td>
+</tr>
+<tr>
+<td><code>Ctrl+C</code></td>
+<td>Cancel streaming / clear input</td>
+</tr>
+<tr>
+<td><code>Ctrl+D</code></td>
+<td>Exit (when input empty)</td>
+</tr>
+<tr>
+<td><code>PageUp</code>/<code>PageDown</code>, <code>Ctrl+U</code>/<code>Ctrl+D</code></td>
+<td>Scroll history</td>
+</tr>
+<tr>
+<td><code>Tab</code></td>
+<td>Complete slash commands / paths</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>Close dialogs / cancel approval</td>
+</tr>
+<tr>
+<td><code>Ctrl+L</code></td>
+<td>Redraw</td>
+</tr>
+</tbody>
+</table>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>ChimpChat is licensed under the BSD 3-Clause License.
+    <a href="https://github.com/live-by-unix/chimpchat">Source</a> ·
+    <a href="https://github.com/live-by-unix/chimpchat/security">Security</a></p>
+  </div>
+</footer>
+</body>
+</html>
