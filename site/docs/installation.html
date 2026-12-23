@@ -62,10 +62,10 @@
 </tbody>
 </table>
 <h3 id="linux-notes">Linux notes</h3>
-<p>The Linux builds target <code>unknown-linux-gnu</code> and are built on recent stable
-distros. They require a reasonably modern glibc (built on Ubuntu 24.04 /
-glibc 2.39 toolchain; glibc &gt;= 2.35 is expected to work). Static-musl builds
-are not currently published.</p>
+<p>The Linux builds target <code>unknown-linux-gnu</code> and are built on Ubuntu 22.04,
+so they require <strong>glibc &gt;= 2.35</strong> (Ubuntu 22.04+, Debian 12+, Fedora 36+,
+recent Alpine via gcompat is not supported — use a gnu userland). Static-musl
+builds are not currently published.</p>
 <p>Windows builds are MSVC binaries and run in Windows Terminal, PowerShell, and
 <code>cmd.exe</code>. On Windows, credential storage uses Windows Credential Manager via
 the <code>keyring</code> crate.</p>
