@@ -4,11 +4,11 @@ use super::app::App;
 use crate::config::ApprovalMode;
 use crate::markdown;
 use ratatui::backend::CrosstermBackend;
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Direction, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
-use ratatui::Terminal;
+use ratatui::{Frame, Terminal};
 use std::io;
 
 const SPINNER: [&str; 4] = ["|", "/", "-", "\\"];
@@ -39,14 +39,16 @@ pub fn draw(
         ])
         .split(area);
 
-    draw_header(app, terminal, chunks[0])?;
-    draw_transcript(app, terminal, chunks[1])?;
-    draw_input(app, terminal, chunks[2])?;
-    draw_status(app, terminal, chunks[3])?;
+    terminal.draw(|f| {
+        draw_header(app, f, chunks[0]);
+        draw_transcript(app, f, chunks[1]);
+        draw_input(app, f, chunks[2]);
+        draw_status(app, f, chunks[3]);
 
-    if app.pending_approval.is_some() {
-        draw_approval_modal(app, terminal, area)?;
-    }
+        if app.pending_approval.is_some() {
+            draw_approval_modal(app, f, area);
+        }
+    })?;
     Ok(())
 }
 
@@ -60,11 +62,45 @@ fn input_height(app: &App) -> u16 {
     (lines + 2 + completion).clamp(3, 10)
 }
 
-fn draw_header(
-    app: &App,
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    area: Rect,
-) -> crate::errors::Result<()> {
+fn input_cursor_position(app: &App, area: Rect) -> Option<Position> {
+    if area.width < 3 || area.height < 2 {
+        return None;
+    }
+
+    let inner_y = area.y + 1;
+    let inner_height = area.height - 1;
+    let completion_rows = if app.show_completion {
+        app.completion.len().min(6) as u16
+    } else {
+        0
+    };
+
+    let mut input_row = 0u16;
+    let mut remaining = app.input_cursor;
+    let mut cursor_col = 2u16;
+    for line in app.input.split('\n') {
+        if remaining <= line.len() {
+            let before_cursor = line.get(..remaining).unwrap_or(line);
+            let width =
+                unicode_width::UnicodeWidthStr::width(before_cursor).min(u16::MAX as usize) as u16;
+            cursor_col = 2u16.saturating_add(width);
+            break;
+        }
+        remaining -= line.len() + 1;
+        input_row = input_row.saturating_add(1);
+    }
+
+    let row = completion_rows.saturating_add(input_row);
+    if row >= inner_height {
+        return None;
+    }
+
+    let max_x = area.x + area.width - 1;
+    let x = area.x.saturating_add(cursor_col).min(max_x);
+    Some(Position::new(x, inner_y.saturating_add(row)))
+}
+
+fn draw_header(app: &App, f: &mut Frame, area: Rect) {
     let model = app
         .engine
         .as_ref()
@@ -96,12 +132,9 @@ fn draw_header(
         text.push_str(&" ".repeat(width - text.len() - right.len()));
         text.push_str(&right);
     }
-    terminal.draw(|f| {
-        let p = Paragraph::new(text)
-            .style(Style::default().bg(Color::Rgb(20, 20, 30)).fg(Color::White));
-        f.render_widget(p, area);
-    })?;
-    Ok(())
+    let p =
+        Paragraph::new(text).style(Style::default().bg(Color::Rgb(20, 20, 30)).fg(Color::White));
+    f.render_widget(p, area);
 }
 
 fn entry_lines(app: &App, idx: usize) -> Vec<Line<'static>> {
@@ -145,11 +178,7 @@ fn entry_lines(app: &App, idx: usize) -> Vec<Line<'static>> {
     lines
 }
 
-fn draw_transcript(
-    app: &mut App,
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    area: Rect,
-) -> crate::errors::Result<()> {
+fn draw_transcript(app: &mut App, f: &mut Frame, area: Rect) {
     // Build all lines (with caching).
     let mut all: Vec<Line<'static>> = Vec::new();
     for i in 0..app.entries.len() {
@@ -171,31 +200,24 @@ fn draw_transcript(
         // already at bottom
     }
 
-    let scroll =
+    let mut scroll =
         ratatui::widgets::ScrollbarState::new(total as usize).position(app.scroll as usize);
 
-    terminal.draw(|f| {
-        let p = Paragraph::new(all)
-            .scroll((app.scroll, 0))
-            .wrap(Wrap { trim: false });
-        f.render_widget(p, area);
-        let scrollbar =
-            ratatui::widgets::Scrollbar::new(ratatui::widgets::ScrollbarOrientation::VerticalRight)
-                .begin_symbol(None)
-                .end_symbol(None)
-                .track_symbol(None)
-                .thumb_symbol("█")
-                .style(Style::default().fg(Color::DarkGray));
-        f.render_stateful_widget(scrollbar, area, &mut scroll.clone());
-    })?;
-    Ok(())
+    let p = Paragraph::new(all)
+        .scroll((app.scroll, 0))
+        .wrap(Wrap { trim: false });
+    f.render_widget(p, area);
+    let scrollbar =
+        ratatui::widgets::Scrollbar::new(ratatui::widgets::ScrollbarOrientation::VerticalRight)
+            .begin_symbol(None)
+            .end_symbol(None)
+            .track_symbol(None)
+            .thumb_symbol("█")
+            .style(Style::default().fg(Color::DarkGray));
+    f.render_stateful_widget(scrollbar, area, &mut scroll);
 }
 
-fn draw_input(
-    app: &App,
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    area: Rect,
-) -> crate::errors::Result<()> {
+fn draw_input(app: &App, f: &mut Frame, area: Rect) {
     let mut lines: Vec<Line<'static>> = Vec::new();
     // Completion popup above input.
     if app.show_completion && !app.completion.is_empty() {
@@ -220,7 +242,7 @@ fn draw_input(
         "> ".to_string()
     };
     let mut input_lines: Vec<Line<'static>> = Vec::new();
-    for (i, l) in input_text.lines().enumerate() {
+    for (i, l) in input_text.split('\n').enumerate() {
         if i == 0 {
             input_lines.push(Line::from(vec![
                 Span::styled(prompt.clone(), app.theme.prompt),
@@ -242,21 +264,20 @@ fn draw_input(
     // Cursor line highlight is implicit; block border shows focus.
     lines.extend(input_lines);
 
-    terminal.draw(|f| {
-        let block = Block::default()
-            .borders(Borders::TOP)
-            .border_style(Style::default().fg(Color::DarkGray));
-        let p = Paragraph::new(lines).block(block);
-        f.render_widget(p, area);
-    })?;
-    Ok(())
+    let block = Block::default()
+        .borders(Borders::TOP)
+        .border_style(Style::default().fg(Color::DarkGray));
+    let p = Paragraph::new(lines).block(block);
+    f.render_widget(p, area);
+
+    if app.pending_approval.is_none() {
+        if let Some(position) = input_cursor_position(app, area) {
+            f.set_cursor_position(position);
+        }
+    }
 }
 
-fn draw_status(
-    app: &App,
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    area: Rect,
-) -> crate::errors::Result<()> {
+fn draw_status(app: &App, f: &mut Frame, area: Rect) {
     let mut parts: Vec<Span<'static>> = Vec::new();
     if !app.refs.is_empty() {
         parts.push(Span::styled(
@@ -274,20 +295,13 @@ fn draw_status(
         "  /help for commands",
         Style::default().fg(Color::DarkGray),
     ));
-    terminal.draw(|f| {
-        let p = Paragraph::new(Line::from(parts));
-        f.render_widget(p, area);
-    })?;
-    Ok(())
+    let p = Paragraph::new(Line::from(parts));
+    f.render_widget(p, area);
 }
 
-fn draw_approval_modal(
-    app: &App,
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    size: Rect,
-) -> crate::errors::Result<()> {
+fn draw_approval_modal(app: &App, f: &mut Frame, size: Rect) {
     let Some(req) = &app.pending_approval else {
-        return Ok(());
+        return;
     };
     let w = size.width.min(70);
     let h = 12u16.min(size.height);
@@ -313,14 +327,11 @@ fn draw_approval_modal(
             Style::default().fg(Color::Gray),
         )),
     ];
-    terminal.draw(|f| {
-        let block = Block::default()
-            .title(" chimpchat ")
-            .borders(Borders::ALL)
-            .border_style(Style::default().fg(Color::Yellow))
-            .style(Style::default().bg(Color::Rgb(25, 25, 35)));
-        let p = Paragraph::new(text).block(block).wrap(Wrap { trim: false });
-        f.render_widget(p, area);
-    })?;
-    Ok(())
+    let block = Block::default()
+        .title(" chimpchat ")
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(Color::Yellow))
+        .style(Style::default().bg(Color::Rgb(25, 25, 35)));
+    let p = Paragraph::new(text).block(block).wrap(Wrap { trim: false });
+    f.render_widget(p, area);
 }

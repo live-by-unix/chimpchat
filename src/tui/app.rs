@@ -87,6 +87,41 @@ pub struct App {
     pub usage: Option<(u64, u64)>,
 }
 
+struct TerminalGuard;
+
+impl TerminalGuard {
+    fn enter() -> Result<Self> {
+        crossterm::terminal::enable_raw_mode()?;
+        if let Err(e) = crossterm::execute!(
+            io::stdout(),
+            crossterm::terminal::EnterAlternateScreen,
+            crossterm::cursor::Hide
+        ) {
+            let _ = crossterm::execute!(
+                io::stdout(),
+                crossterm::terminal::LeaveAlternateScreen,
+                crossterm::event::DisableMouseCapture,
+                crossterm::cursor::Show
+            );
+            let _ = crossterm::terminal::disable_raw_mode();
+            return Err(e.into());
+        }
+        Ok(Self)
+    }
+}
+
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        let _ = crossterm::terminal::disable_raw_mode();
+        let _ = crossterm::execute!(
+            io::stdout(),
+            crossterm::terminal::LeaveAlternateScreen,
+            crossterm::event::DisableMouseCapture,
+            crossterm::cursor::Show
+        );
+    }
+}
+
 pub async fn run_tui(
     config: ChimpConfig,
     config_path: PathBuf,
@@ -176,29 +211,19 @@ pub async fn run_tui(
     };
     let _ = no_color;
 
-    crossterm::terminal::enable_raw_mode()?;
-    crossterm::execute!(io::stdout(), crossterm::terminal::EnterAlternateScreen)?;
+    let _terminal_guard = TerminalGuard::enter()?;
     let backend = CrosstermBackend::new(io::stdout());
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
 
-    let result = app.run(&mut terminal).await;
-
-    let _ = crossterm::terminal::disable_raw_mode();
-    let _ = crossterm::execute!(
-        io::stdout(),
-        crossterm::terminal::LeaveAlternateScreen,
-        crossterm::event::DisableMouseCapture
-    );
-    let _ = terminal.show_cursor();
-
-    result
+    app.run(&mut terminal).await
 }
 
 impl App {
     async fn run(&mut self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<()> {
         self.draw(terminal)?;
         while !self.quit {
+            let mut dirty = false;
             if event::poll(Duration::from_millis(40))? {
                 match event::read()? {
                     Event::Key(key)
@@ -206,17 +231,21 @@ impl App {
                             || key.kind == crossterm::event::KeyEventKind::Repeat) =>
                     {
                         self.handle_key(key).await?;
+                        dirty = true;
                     }
-                    Event::Resize(_, _) => {}
+                    Event::Resize(_, _) => dirty = true,
                     _ => {}
                 }
             }
-            self.pump_turn_events().await;
-            self.pump_approvals().await;
+            dirty |= self.pump_turn_events().await;
+            dirty |= self.pump_approvals().await;
             if self.running {
                 self.spinner_frame = (self.spinner_frame + 1) % 4;
+                dirty = true;
             }
-            self.draw(terminal)?;
+            if dirty {
+                self.draw(terminal)?;
+            }
         }
         Ok(())
     }
@@ -477,13 +506,15 @@ impl App {
         Ok(())
     }
 
-    async fn pump_turn_events(&mut self) {
+    async fn pump_turn_events(&mut self) -> bool {
+        let mut changed = false;
         // Drain engine events.
         if let Some(rx) = &mut self.event_rx {
             let mut pending = Vec::new();
             while let Ok(ev) = rx.try_recv() {
                 pending.push(ev);
             }
+            changed |= !pending.is_empty();
             for ev in pending {
                 self.handle_engine_event(ev);
             }
@@ -492,6 +523,7 @@ impl App {
         if let Some(rx) = &mut self.turn_done_rx {
             match rx.try_recv() {
                 Ok(result) => {
+                    changed = true;
                     self.running = false;
                     match result {
                         Ok(_) => {}
@@ -520,12 +552,14 @@ impl App {
                 }
                 Err(mpsc::error::TryRecvError::Empty) => {}
                 Err(mpsc::error::TryRecvError::Disconnected) => {
+                    changed = true;
                     self.running = false;
                     self.turn_done_rx = None;
                     self.event_rx = None;
                 }
             }
         }
+        changed
     }
 
     fn handle_engine_event(&mut self, ev: EngineEvent) {
@@ -563,12 +597,15 @@ impl App {
         }
     }
 
-    async fn pump_approvals(&mut self) {
+    async fn pump_approvals(&mut self) -> bool {
+        let mut changed = false;
         if let Some(rx) = &mut self.approval_rx {
             while let Ok(req) = rx.try_recv() {
                 self.pending_approval = Some(req);
+                changed = true;
             }
         }
+        changed
     }
 
     async fn handle_approval_key(&mut self, key: KeyEvent) -> Result<()> {
