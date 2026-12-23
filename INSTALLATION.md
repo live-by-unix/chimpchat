@@ -16,10 +16,10 @@ Prebuilt archives are attached to each
 
 ### Linux notes
 
-The Linux builds target `unknown-linux-gnu` and are built on recent stable
-distros. They require a reasonably modern glibc (built on Ubuntu 24.04 /
-glibc 2.39 toolchain; glibc >= 2.35 is expected to work). Static-musl builds
-are not currently published.
+The Linux builds target `unknown-linux-gnu` and are built on Ubuntu 22.04,
+so they require **glibc >= 2.35** (Ubuntu 22.04+, Debian 12+, Fedora 36+,
+recent Alpine via gcompat is not supported — use a gnu userland). Static-musl
+builds are not currently published.
 
 Windows builds are MSVC binaries and run in Windows Terminal, PowerShell, and
 `cmd.exe`. On Windows, credential storage uses Windows Credential Manager via
