@@ -148,7 +148,7 @@ double confirmation.
 
 ```toml
 [tui]
-theme = "dark"          # dark | light
+theme = "claude"        # claude (default) | dark | light
 ```
 
 ## Tools

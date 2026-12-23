@@ -83,6 +83,12 @@ pub fn registry() -> Vec<CommandSpec> {
             handler: cmd_modelnow,
         },
         CommandSpec {
+            name: "modelconfig",
+            usage: "/modelconfig",
+            description: "Open the interactive model picker",
+            handler: cmd_modelconfig,
+        },
+        CommandSpec {
             name: "models",
             usage: "/models",
             description: "List configured models",
@@ -180,7 +186,7 @@ pub fn registry() -> Vec<CommandSpec> {
         },
         CommandSpec {
             name: "theme",
-            usage: "/theme [dark|light]",
+            usage: "/theme [dark|light|claude]",
             description: "Switch color theme",
             handler: cmd_theme,
         },
@@ -488,6 +494,18 @@ fn cmd_modelnow(env: &mut CommandEnv) -> Result<()> {
             env.requested_model.as_deref().unwrap_or("")
         ),
     );
+    Ok(())
+}
+
+fn cmd_modelconfig(env: &mut CommandEnv) -> Result<()> {
+    if env.config.models.is_empty() {
+        out(
+            env,
+            "no models configured. Add providers/models to .chimpconfig.",
+        );
+        return Ok(());
+    }
+    env.output.push_str("__MODEL_PICKER__\n");
     Ok(())
 }
 
@@ -930,7 +948,7 @@ fn cmd_export(env: &mut CommandEnv) -> Result<()> {
 fn cmd_theme(env: &mut CommandEnv) -> Result<()> {
     let sub = current_args();
     match sub.first().map(String::as_str) {
-        Some("dark") | Some("light") => {
+        Some("dark") | Some("light") | Some("claude") => {
             env.config.tui.theme = Some(sub[0].to_string());
             if !env.config_ephemeral {
                 crate::config::save(env.config_path, env.config)?;
@@ -943,10 +961,10 @@ fn cmd_theme(env: &mut CommandEnv) -> Result<()> {
                 env,
                 format!(
                     "current theme: {}",
-                    env.config.tui.theme.as_deref().unwrap_or("dark")
+                    env.config.tui.theme.as_deref().unwrap_or("claude")
                 ),
             );
-            out(env, "usage: /theme [dark|light]");
+            out(env, "usage: /theme [dark|light|claude]");
         }
     }
     Ok(())

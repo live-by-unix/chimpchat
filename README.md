@@ -151,6 +151,7 @@ Type `/help` inside the TUI for the authoritative list. Highlights:
 |---|---|
 | `/help` | List all registered commands |
 | `/modelnow NAME` | Switch the active model |
+| `/modelconfig` | Open the interactive model picker |
 | `/reference add PATH` | Attach a file or directory to the conversation |
 | `/auto` | Auto-approve permitted operations (never privileged/destructive) |
 | `/bypass` | Reduce approval prompts (double-confirm; protections remain) |

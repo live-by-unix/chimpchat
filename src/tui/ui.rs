@@ -10,6 +10,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use ratatui::{Frame, Terminal};
 use std::io;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 const SPINNER: [&str; 4] = ["|", "/", "-", "\\"];
 
@@ -48,6 +49,7 @@ pub fn draw(
         if app.pending_approval.is_some() {
             draw_approval_modal(app, f, area);
         }
+        draw_model_picker(app, f, area);
     })?;
     Ok(())
 }
@@ -60,6 +62,23 @@ fn input_height(app: &App) -> u16 {
         0
     };
     (lines + 2 + completion).clamp(3, 10)
+}
+
+fn truncate_width(s: &str, width: usize) -> String {
+    if UnicodeWidthStr::width(s) <= width {
+        return s.to_string();
+    }
+    let mut out = String::new();
+    let mut used = 0usize;
+    for ch in s.chars() {
+        let w = UnicodeWidthChar::width(ch).unwrap_or(0);
+        if used + w > width {
+            break;
+        }
+        out.push(ch);
+        used += w;
+    }
+    out
 }
 
 fn input_cursor_position(app: &App, area: Rect) -> Option<Position> {
@@ -132,8 +151,7 @@ fn draw_header(app: &App, f: &mut Frame, area: Rect) {
         text.push_str(&" ".repeat(width - text.len() - right.len()));
         text.push_str(&right);
     }
-    let p =
-        Paragraph::new(text).style(Style::default().bg(Color::Rgb(20, 20, 30)).fg(Color::White));
+    let p = Paragraph::new(text).style(app.theme.chrome_style());
     f.render_widget(p, area);
 }
 
@@ -145,23 +163,55 @@ fn entry_lines(app: &App, idx: usize) -> Vec<Line<'static>> {
     let width = 100usize; // wrapped later by Paragraph
     let lines = match entry.kind {
         super::app::EntryKind::User => vec![Line::from(vec![
-            Span::styled("you > ", app.theme.user.add_modifier(Modifier::BOLD)),
+            Span::styled("❯ ", app.theme.user.add_modifier(Modifier::BOLD)),
             Span::styled(entry.text.clone(), app.theme.user),
         ])],
         super::app::EntryKind::Assistant => {
             markdown::render_markdown(&entry.text, app.theme.assistant, &app.theme, width)
         }
         super::app::EntryKind::Tool => {
-            let style = match entry.tool_ok {
-                Some(true) => app.theme.status_ok,
-                Some(false) => app.theme.status_err,
-                None => app.theme.tool,
-            };
-            entry
-                .text
-                .lines()
-                .map(|l| Line::from(Span::styled(format!("  {l}"), style)))
-                .collect()
+            if entry.tool_name.is_none() && !entry.text.is_empty() {
+                let style = match entry.tool_ok {
+                    Some(true) => app.theme.status_ok,
+                    Some(false) => app.theme.status_err,
+                    None => app.theme.tool,
+                };
+                entry
+                    .text
+                    .lines()
+                    .map(|l| Line::from(Span::styled(format!("  {l}"), style)))
+                    .collect()
+            } else {
+                let name = entry.tool_name.clone().unwrap_or_default();
+                let args = entry.tool_args.clone().unwrap_or_default();
+                let mut spans = vec![
+                    Span::styled(
+                        format!("⏺ {name}"),
+                        app.theme.tool.add_modifier(Modifier::BOLD),
+                    ),
+                    Span::styled(
+                        if args.is_empty() {
+                            String::new()
+                        } else {
+                            format!("({args})")
+                        },
+                        app.theme.dim_style(),
+                    ),
+                ];
+                if entry.streaming {
+                    spans.push(Span::styled(" …", app.theme.dim_style()));
+                }
+                let mut lines = vec![Line::from(spans)];
+                if let Some(out) = &entry.tool_output {
+                    let (mark, style) = match entry.tool_ok {
+                        Some(true) => ("✓", app.theme.status_ok),
+                        Some(false) => ("✗", app.theme.status_err),
+                        None => ("…", app.theme.tool),
+                    };
+                    lines.push(Line::from(Span::styled(format!("  {mark} {out}"), style)));
+                }
+                lines
+            }
         }
         super::app::EntryKind::System => entry
             .text
@@ -204,6 +254,7 @@ fn draw_transcript(app: &mut App, f: &mut Frame, area: Rect) {
         ratatui::widgets::ScrollbarState::new(total as usize).position(app.scroll as usize);
 
     let p = Paragraph::new(all)
+        .style(app.theme.surface_style())
         .scroll((app.scroll, 0))
         .wrap(Wrap { trim: false });
     f.render_widget(p, area);
@@ -213,7 +264,7 @@ fn draw_transcript(app: &mut App, f: &mut Frame, area: Rect) {
             .end_symbol(None)
             .track_symbol(None)
             .thumb_symbol("█")
-            .style(Style::default().fg(Color::DarkGray));
+            .style(app.theme.dim_style());
     f.render_stateful_widget(scrollbar, area, &mut scroll);
 }
 
@@ -222,12 +273,24 @@ fn draw_input(app: &App, f: &mut Frame, area: Rect) {
     // Completion popup above input.
     if app.show_completion && !app.completion.is_empty() {
         for (i, c) in app.completion.iter().take(6).enumerate() {
-            let style = if i == app.completion_sel {
-                Style::default().bg(Color::DarkGray).fg(Color::White)
+            let selected = i == app.completion_sel;
+            let cmd_style = if selected {
+                app.theme.selection_style().add_modifier(Modifier::BOLD)
             } else {
-                Style::default().fg(Color::Gray)
+                app.theme.on_surface_style().add_modifier(Modifier::BOLD)
             };
-            lines.push(Line::from(Span::styled(format!("  {c}"), style)));
+            let detail_style = if selected {
+                app.theme.selection_style()
+            } else {
+                app.theme.dim_style()
+            };
+            let cmd_w = UnicodeWidthStr::width(c.text.as_str());
+            let detail_w = (area.width as usize).saturating_sub(cmd_w + 6).max(8);
+            let detail = truncate_width(&c.detail, detail_w);
+            lines.push(Line::from(vec![
+                Span::styled(format!("  {}", c.text), cmd_style),
+                Span::styled(format!("  {detail}"), detail_style),
+            ]));
         }
     }
     // Input box with prompt.
@@ -246,12 +309,12 @@ fn draw_input(app: &App, f: &mut Frame, area: Rect) {
         if i == 0 {
             input_lines.push(Line::from(vec![
                 Span::styled(prompt.clone(), app.theme.prompt),
-                Span::styled(l.to_string(), Style::default().fg(Color::White)),
+                Span::styled(l.to_string(), app.theme.on_surface_style()),
             ]));
         } else {
             input_lines.push(Line::from(vec![
                 Span::styled("  ".to_string(), app.theme.prompt),
-                Span::styled(l.to_string(), Style::default().fg(Color::White)),
+                Span::styled(l.to_string(), app.theme.on_surface_style()),
             ]));
         }
     }
@@ -266,11 +329,13 @@ fn draw_input(app: &App, f: &mut Frame, area: Rect) {
 
     let block = Block::default()
         .borders(Borders::TOP)
-        .border_style(Style::default().fg(Color::DarkGray));
-    let p = Paragraph::new(lines).block(block);
+        .border_style(app.theme.border);
+    let p = Paragraph::new(lines)
+        .style(app.theme.surface_style())
+        .block(block);
     f.render_widget(p, area);
 
-    if app.pending_approval.is_none() {
+    if app.pending_approval.is_none() && app.model_picker.is_none() {
         if let Some(position) = input_cursor_position(app, area) {
             f.set_cursor_position(position);
         }
@@ -288,14 +353,11 @@ fn draw_status(app: &App, f: &mut Frame, area: Rect) {
     if !app.status_msg.is_empty() {
         parts.push(Span::styled(
             format!(" {}", app.status_msg),
-            Style::default().fg(Color::DarkGray),
+            app.theme.dim_style(),
         ));
     }
-    parts.push(Span::styled(
-        "  /help for commands",
-        Style::default().fg(Color::DarkGray),
-    ));
-    let p = Paragraph::new(Line::from(parts));
+    parts.push(Span::styled("  /help for commands", app.theme.dim_style()));
+    let p = Paragraph::new(Line::from(parts)).style(app.theme.surface_style());
     f.render_widget(p, area);
 }
 
@@ -314,24 +376,109 @@ fn draw_approval_modal(app: &App, f: &mut Frame, size: Rect) {
     let text = vec![
         Line::from(Span::styled(
             " APPROVAL REQUIRED",
-            Style::default()
-                .fg(Color::Yellow)
-                .add_modifier(Modifier::BOLD),
+            app.theme.status_warn.add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
-        Line::from(format!("  operation: {class}")),
-        Line::from(format!("  {desc}")),
+        Line::from(Span::styled(
+            format!("  operation: {class}"),
+            app.theme.on_surface_style(),
+        )),
+        Line::from(Span::styled(
+            format!("  {desc}"),
+            app.theme.on_surface_style(),
+        )),
         Line::from(""),
         Line::from(Span::styled(
             "  [y] allow once   [a] allow   [n] deny   [Esc] deny",
-            Style::default().fg(Color::Gray),
+            app.theme.dim_style(),
         )),
     ];
     let block = Block::default()
         .title(" chimpchat ")
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::Yellow))
-        .style(Style::default().bg(Color::Rgb(25, 25, 35)));
+        .style(
+            Style::default()
+                .bg(app.theme.surface_color())
+                .fg(app.theme.on_surface_color()),
+        );
     let p = Paragraph::new(text).block(block).wrap(Wrap { trim: false });
+    f.render_widget(p, area);
+}
+
+fn draw_model_picker(app: &App, f: &mut Frame, size: Rect) {
+    let Some(picker) = &app.model_picker else {
+        return;
+    };
+    let w = size.width.min(84);
+    let visible = picker.items.len().min(10) as u16;
+    let h = (visible + 7).clamp(9, size.height.min(24));
+    let x = (size.width.saturating_sub(w)) / 2;
+    let y = (size.height.saturating_sub(h)) / 2;
+    let area = Rect::new(x, y, w, h);
+
+    let mut lines = vec![
+        Line::from(Span::styled(
+            format!(" ❯ {}", picker.query),
+            app.theme.prompt,
+        )),
+        Line::from(""),
+    ];
+    if picker.items.is_empty() {
+        lines.push(Line::from(Span::styled(
+            "  no models match",
+            app.theme.dim_style(),
+        )));
+    } else {
+        for (i, m) in picker.items.iter().take(10).enumerate() {
+            let selected = i == picker.sel;
+            let style = if selected {
+                app.theme.selection_style()
+            } else {
+                app.theme.on_surface_style()
+            };
+            let marker = if selected { "❯" } else { " " };
+            let ctx = m
+                .context_window
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| "?".into());
+            let detail = format!("{} • {} • ctx {ctx}", m.model_id, m.provider);
+            let detail_w = (area.width as usize).saturating_sub(24).max(12);
+            lines.push(Line::from(vec![
+                Span::styled(
+                    format!(" {marker} {:<18}", m.name),
+                    style.add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    truncate_width(&detail, detail_w),
+                    if selected {
+                        style
+                    } else {
+                        app.theme.dim_style()
+                    },
+                ),
+            ]));
+        }
+        if picker.items.len() > 10 {
+            lines.push(Line::from(Span::styled(
+                format!("  … {} more", picker.items.len() - 10),
+                app.theme.dim_style(),
+            )));
+        }
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        " ↑↓ move • Enter select • Esc close • type to filter",
+        app.theme.dim_style(),
+    )));
+
+    let block = Block::default()
+        .title(" model ")
+        .borders(Borders::ALL)
+        .border_style(app.theme.selection_style())
+        .style(app.theme.surface_style());
+    let p = Paragraph::new(lines)
+        .block(block)
+        .wrap(Wrap { trim: false });
     f.render_widget(p, area);
 }

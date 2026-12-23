@@ -14,6 +14,7 @@ use syntect::util::{as_24_bit_terminal_escaped, LinesWithEndings};
 pub enum ThemeName {
     Dark,
     Light,
+    Claude,
 }
 
 pub struct Theme {
@@ -65,6 +66,41 @@ impl Theme {
         }
     }
 
+    pub fn claude() -> Self {
+        Self {
+            name: ThemeName::Claude,
+            user: Style::default()
+                .fg(Color::Black)
+                .bg(Color::White)
+                .add_modifier(Modifier::BOLD),
+            assistant: Style::default().fg(Color::Black).bg(Color::White),
+            system: Style::default().fg(Color::Gray).bg(Color::White),
+            tool: Style::default().fg(Color::Rgb(0, 80, 160)).bg(Color::White),
+            error: Style::default().fg(Color::Rgb(180, 0, 0)).bg(Color::White),
+            border: Style::default().fg(Color::Gray),
+            heading: Style::default()
+                .fg(Color::Black)
+                .bg(Color::White)
+                .add_modifier(Modifier::BOLD),
+            code_bg: Color::Rgb(245, 245, 245),
+            inline_code: Style::default()
+                .fg(Color::Rgb(0, 80, 160))
+                .bg(Color::Rgb(235, 235, 240)),
+            link: Style::default()
+                .fg(Color::Rgb(0, 80, 160))
+                .bg(Color::White)
+                .add_modifier(Modifier::UNDERLINED),
+            quote: Style::default().fg(Color::Gray).bg(Color::White),
+            status_ok: Style::default().fg(Color::Rgb(0, 110, 0)).bg(Color::White),
+            status_warn: Style::default().fg(Color::Rgb(150, 90, 0)).bg(Color::White),
+            status_err: Style::default().fg(Color::Rgb(180, 0, 0)).bg(Color::White),
+            prompt: Style::default()
+                .fg(Color::Black)
+                .bg(Color::White)
+                .add_modifier(Modifier::BOLD),
+        }
+    }
+
     pub fn light() -> Self {
         Self {
             name: ThemeName::Light,
@@ -96,8 +132,65 @@ impl Theme {
 
     pub fn from_name(name: Option<&str>) -> Self {
         match name {
+            Some("dark") => Self::dark(),
             Some("light") => Self::light(),
-            _ => Self::dark(),
+            _ => Self::claude(),
+        }
+    }
+
+    pub fn surface_color(&self) -> Color {
+        match self.name {
+            ThemeName::Dark => Color::Rgb(20, 20, 30),
+            ThemeName::Light => Color::Rgb(250, 250, 250),
+            ThemeName::Claude => Color::White,
+        }
+    }
+
+    pub fn on_surface_color(&self) -> Color {
+        match self.name {
+            ThemeName::Dark => Color::White,
+            ThemeName::Light | ThemeName::Claude => Color::Black,
+        }
+    }
+
+    pub fn uses_surface_background(&self) -> bool {
+        matches!(self.name, ThemeName::Light | ThemeName::Claude)
+    }
+
+    pub fn surface_style(&self) -> Style {
+        if self.uses_surface_background() {
+            Style::default().bg(self.surface_color())
+        } else {
+            Style::default()
+        }
+    }
+
+    pub fn chrome_style(&self) -> Style {
+        Style::default()
+            .fg(self.on_surface_color())
+            .bg(self.surface_color())
+    }
+
+    pub fn on_surface_style(&self) -> Style {
+        Style::default().fg(self.on_surface_color())
+    }
+
+    pub fn dim_style(&self) -> Style {
+        match self.name {
+            ThemeName::Dark | ThemeName::Light => Style::default().fg(Color::DarkGray),
+            ThemeName::Claude => Style::default().fg(Color::Gray),
+        }
+    }
+
+    pub fn selection_style(&self) -> Style {
+        match self.name {
+            ThemeName::Dark => Style::default().fg(Color::White).bg(Color::Rgb(45, 45, 65)),
+            ThemeName::Light => Style::default()
+                .fg(Color::Black)
+                .bg(Color::Rgb(220, 220, 230)),
+            ThemeName::Claude => Style::default()
+                .fg(Color::Black)
+                .bg(Color::Rgb(230, 230, 235)),
         }
     }
 }
@@ -122,7 +215,7 @@ fn syntect_theme(theme: ThemeName) -> &'static syntect::highlighting::Theme {
             .get("base16-ocean.dark")
             .or_else(|| set.themes.values().next())
             .expect("at least one theme"),
-        ThemeName::Light => set
+        ThemeName::Light | ThemeName::Claude => set
             .themes
             .get("InspiredGitHub")
             .or_else(|| set.themes.values().next())

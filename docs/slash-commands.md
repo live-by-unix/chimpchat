@@ -10,6 +10,7 @@ central registry; `/help` always reflects what is actually available.
 | `/help` | `/help` | List all commands and descriptions |
 | `/config` | `/config` | Show/edit configuration guidance |
 | `/modelnow` | `/modelnow NAME` | Switch the active model |
+| `/modelconfig` | `/modelconfig` | Open the interactive model picker |
 | `/models` | `/models` | List configured models |
 | `/providers` | `/providers` | List configured providers |
 | `/reference` | `/reference add PATH...`, `/reference list`, `/reference remove NAME`, `/reference clear` | Manage file references |
@@ -48,7 +49,7 @@ central registry; `/help` always reflects what is actually available.
 | `/web` | `/web` | Show Firecrawl/web status |
 | `/files` | `/files` | List referenced files |
 | `/terminal` | `/terminal` | Show execution settings |
-| `/theme` | `/theme [dark\|light]` | Show or set the theme |
+| `/theme` | `/theme [dark\|light\|claude]` | Show or set the theme |
 | `/settings` | `/settings` | Show effective settings |
 | `/shortcuts` | `/shortcuts` | List keyboard shortcuts |
 | `/feedback` | `/feedback TEXT` | Record feedback locally |
@@ -66,11 +67,12 @@ central registry; `/help` always reflects what is actually available.
 
 | Key | Action |
 |---|---|
-| `Enter` | Send input |
+| `Enter` | Send input / accept highlighted completion |
 | `Shift+Enter` / `Alt+Enter` | Newline in input |
 | `Ctrl+C` | Cancel streaming / clear input |
 | `Ctrl+D` | Exit (when input empty) |
 | `PageUp`/`PageDown`, `Ctrl+U`/`Ctrl+D` | Scroll history |
-| `Tab` | Complete slash commands / paths |
-| `Esc` | Close dialogs / cancel approval |
+| `Tab` | Accept highlighted slash-command completion |
+| `↑`/`↓` | Navigate completion popup or input history |
+| `Esc` | Close completion popup / dialogs / cancel approval |
 | `Ctrl+L` | Redraw |

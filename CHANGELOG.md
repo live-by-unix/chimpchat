@@ -4,6 +4,27 @@ All notable changes to ChimpChat are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-23
+
+### Added
+
+- New default `claude` theme: solid black text on a white surface with
+  Claude Code-style chrome, selection, and status styling.
+- Live slash-command completion popup while typing `/...` commands, with
+  keyboard navigation, `Tab`/`Enter` accept, and `Esc` dismiss.
+- Claude Code-style tool-call rendering (`⏺ name(args)`, streaming `…`,
+  `✓`/`✗` result lines).
+- `/modelconfig` opens an interactive model picker with fuzzy filtering,
+  arrow-key navigation, and `Enter`/`Esc` handling.
+
+### Fixed
+
+- TUI flicker from multiple buffer swaps per frame; the UI now renders once
+  per state change and idles without terminal updates.
+- Visible input cursor, including multi-line input.
+- Completion popup no longer reopens after `Esc`/accept and exact no-arg
+  commands submit on `Enter`.
+
 ## [1.0.0] - 2025-12-22
 
 First stable release.

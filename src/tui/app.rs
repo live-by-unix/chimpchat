@@ -1,7 +1,7 @@
 //! TUI application state and event loop.
 
 use crate::commands::{self, CommandEnv, CommandOutcome, FileRef};
-use crate::config::ChimpConfig;
+use crate::config::{ChimpConfig, ModelConfig};
 use crate::conversations::{self, Conversation};
 use crate::engine::{Engine, EngineEvent};
 use crate::errors::Result;
@@ -32,6 +32,9 @@ pub struct Entry {
     /// Raw text (markdown for assistant, plain for others).
     pub(crate) text: String,
     pub(crate) tool_ok: Option<bool>,
+    pub(crate) tool_name: Option<String>,
+    pub(crate) tool_args: Option<String>,
+    pub(crate) tool_output: Option<String>,
     pub(crate) cached_lines: Option<Vec<ratatui::text::Line<'static>>>,
     pub(crate) streaming: bool,
 }
@@ -42,12 +45,91 @@ impl Entry {
             kind,
             text: text.into(),
             tool_ok: None,
+            tool_name: None,
+            tool_args: None,
+            tool_output: None,
             cached_lines: None,
             streaming: false,
         }
     }
+
+    fn streaming_assistant() -> Self {
+        Self {
+            kind: EntryKind::Assistant,
+            text: String::new(),
+            tool_ok: None,
+            tool_name: None,
+            tool_args: None,
+            tool_output: None,
+            cached_lines: None,
+            streaming: true,
+        }
+    }
+
+    fn tool_start(name: String, args: String) -> Self {
+        Self {
+            kind: EntryKind::Tool,
+            text: String::new(),
+            tool_ok: None,
+            tool_name: Some(name),
+            tool_args: Some(args),
+            tool_output: None,
+            cached_lines: None,
+            streaming: true,
+        }
+    }
+
     fn invalidate(&mut self) {
         self.cached_lines = None;
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CompletionItem {
+    pub text: String,
+    pub detail: String,
+    pub takes_args: bool,
+}
+
+#[derive(Debug)]
+pub struct ModelPicker {
+    pub all: Vec<ModelConfig>,
+    pub items: Vec<ModelConfig>,
+    pub query: String,
+    pub sel: usize,
+}
+
+impl ModelPicker {
+    fn new(models: Vec<ModelConfig>, current: Option<&str>) -> Self {
+        let sel = current
+            .and_then(|name| models.iter().position(|m| m.name == name))
+            .unwrap_or(0);
+        let mut picker = Self {
+            all: models,
+            items: Vec::new(),
+            query: String::new(),
+            sel,
+        };
+        picker.refilter();
+        picker
+    }
+
+    fn refilter(&mut self) {
+        let query = self.query.trim().to_lowercase();
+        self.items = if query.is_empty() {
+            self.all.clone()
+        } else {
+            self.all
+                .iter()
+                .filter(|m| {
+                    m.name.to_lowercase().contains(&query)
+                        || m.model_id.to_lowercase().contains(&query)
+                        || m.provider.to_lowercase().contains(&query)
+                })
+                .cloned()
+                .collect()
+        };
+        self.sel = self.sel.min(self.items.len().saturating_sub(1));
     }
 }
 
@@ -60,6 +142,8 @@ pub struct App {
     pub approval_rx: Option<mpsc::UnboundedReceiver<crate::engine::ApprovalRequest>>,
     pub pending_approval: Option<crate::engine::ApprovalRequest>,
     pub entries: Vec<Entry>,
+    pub active_assistant: Option<usize>,
+    pub model_picker: Option<ModelPicker>,
     pub input: String,
     pub input_cursor: usize,
     pub history: Vec<String>,
@@ -80,7 +164,7 @@ pub struct App {
     pub last_activity: Instant,
     pub quit: bool,
     pub status_msg: String,
-    pub completion: Vec<String>,
+    pub completion: Vec<CompletionItem>,
     pub completion_sel: usize,
     pub show_completion: bool,
     pub bypass_armed: bool,
@@ -183,6 +267,8 @@ pub async fn run_tui(
         approval_rx,
         pending_approval: None,
         entries,
+        active_assistant: None,
+        model_picker: None,
         input: String::new(),
         input_cursor: 0,
         history: Vec::new(),
@@ -255,6 +341,9 @@ impl App {
     }
 
     async fn handle_key(&mut self, key: KeyEvent) -> Result<()> {
+        if self.model_picker.is_some() {
+            return self.handle_model_picker_key(key).await;
+        }
         if self.pending_approval.is_some() {
             return self.handle_approval_key(key).await;
         }
@@ -271,28 +360,49 @@ impl App {
             KeyCode::Char('l') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                 self.entries.clear();
             }
-            KeyCode::PageUp => self.scroll = self.scroll.saturating_add(10),
-            KeyCode::PageDown => self.scroll = self.scroll.saturating_sub(10),
+            KeyCode::PageUp => {
+                self.scroll = self.scroll.saturating_add(10);
+                return Ok(());
+            }
+            KeyCode::PageDown => {
+                self.scroll = self.scroll.saturating_sub(10);
+                return Ok(());
+            }
             KeyCode::Up if key.modifiers.is_empty() => {
-                if let Some(h) = self.history_prev() {
+                if self.show_completion && !self.completion.is_empty() {
+                    self.completion_sel = self
+                        .completion_sel
+                        .checked_sub(1)
+                        .unwrap_or(self.completion.len() - 1);
+                    return Ok(());
+                } else if let Some(h) = self.history_prev() {
                     self.set_input(h);
                 }
             }
             KeyCode::Down if key.modifiers.is_empty() => {
-                if let Some(h) = self.history_next() {
+                if self.show_completion && !self.completion.is_empty() {
+                    self.completion_sel = (self.completion_sel + 1) % self.completion.len();
+                    return Ok(());
+                } else if let Some(h) = self.history_next() {
                     self.set_input(h);
                 }
             }
             KeyCode::Tab => {
-                self.update_completion();
-                if self.show_completion && !self.completion.is_empty() {
-                    let sel =
-                        self.completion[self.completion_sel.min(self.completion.len() - 1)].clone();
-                    self.set_input(sel);
+                let was_open = self.show_completion && !self.completion.is_empty();
+                if !was_open {
+                    self.update_completion();
+                    if self.show_completion && self.completion.len() == 1 {
+                        self.accept_completion();
+                    }
+                } else {
+                    self.accept_completion();
                 }
+                return Ok(());
             }
             KeyCode::Esc => {
                 self.show_completion = false;
+                self.completion.clear();
+                return Ok(());
             }
             KeyCode::Enter => {
                 let newline = key.modifiers.contains(KeyModifiers::ALT)
@@ -300,10 +410,14 @@ impl App {
                         && matches!(key.code, KeyCode::Char('j') | KeyCode::Enter));
                 // Note: Char('j') with Ctrl arrives as Char('j'); plain
                 // Enter has no modifiers.
-                if newline {
+                if !newline && self.show_completion && !self.completion.is_empty() {
+                    self.accept_completion();
+                    return Ok(());
+                } else if newline {
                     self.insert_str("\n");
                 } else {
                     self.submit().await?;
+                    return Ok(());
                 }
             }
             KeyCode::Backspace if self.input_cursor > 0 => {
@@ -352,6 +466,7 @@ impl App {
             }
             _ => {}
         }
+        self.update_completion();
         Ok(())
     }
 
@@ -399,19 +514,116 @@ impl App {
     }
 
     fn update_completion(&mut self) {
-        if !self.input.starts_with('/') {
-            self.show_completion = false;
+        self.completion.clear();
+        self.show_completion = false;
+        if self.input_cursor == 0 || !self.input.starts_with('/') {
             return;
         }
-        let partial = self.input[1..].split_whitespace().next().unwrap_or("");
-        let matches: Vec<String> = commands::registry()
+        let before_cursor = &self.input[..self.input_cursor.min(self.input.len())];
+        if before_cursor.contains(char::is_whitespace) {
+            return;
+        }
+        let Some(partial) = before_cursor.strip_prefix('/') else {
+            return;
+        };
+        let partial = partial.to_lowercase();
+        self.completion = commands::registry()
             .iter()
-            .map(|c| format!("/{}", c.name))
-            .filter(|c| c[1..].starts_with(partial))
+            .filter(|c| c.name.to_lowercase().starts_with(&partial))
+            .map(|c| CompletionItem {
+                text: format!("/{}", c.name),
+                detail: c.description.to_string(),
+                takes_args: c.usage.contains(' '),
+            })
+            .filter(|c| c.text != before_cursor || c.takes_args)
             .collect();
-        self.completion = matches;
         self.completion_sel = 0;
         self.show_completion = !self.completion.is_empty();
+    }
+
+    fn accept_completion(&mut self) {
+        let Some(item) = self
+            .completion
+            .get(
+                self.completion_sel
+                    .min(self.completion.len().saturating_sub(1)),
+            )
+            .cloned()
+        else {
+            return;
+        };
+        let mut text = item.text;
+        if item.takes_args {
+            text.push(' ');
+        }
+        self.set_input(text);
+        self.show_completion = false;
+        self.completion.clear();
+    }
+
+    fn open_model_picker(&mut self) {
+        if self.config.models.is_empty() {
+            self.push_system("no models configured. Add providers/models to .chimpconfig.");
+            return;
+        }
+        let current = self
+            .engine
+            .as_ref()
+            .map(|e| e.model_name.clone())
+            .or_else(|| self.config.default_model.clone());
+        self.model_picker = Some(ModelPicker::new(
+            self.config.models.clone(),
+            current.as_deref(),
+        ));
+    }
+
+    async fn handle_model_picker_key(&mut self, key: KeyEvent) -> Result<()> {
+        match key.code {
+            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                self.quit = true;
+            }
+            KeyCode::Esc => self.model_picker = None,
+            KeyCode::Up => {
+                if let Some(p) = &mut self.model_picker {
+                    if !p.items.is_empty() {
+                        p.sel = p.sel.checked_sub(1).unwrap_or(p.items.len() - 1);
+                    }
+                }
+            }
+            KeyCode::Down => {
+                if let Some(p) = &mut self.model_picker {
+                    if !p.items.is_empty() {
+                        p.sel = (p.sel + 1) % p.items.len();
+                    }
+                }
+            }
+            KeyCode::Enter => {
+                let selected = self
+                    .model_picker
+                    .as_ref()
+                    .and_then(|p| p.items.get(p.sel).map(|m| m.name.clone()));
+                self.model_picker = None;
+                if let Some(name) = selected {
+                    self.switch_model(&name).await;
+                }
+            }
+            KeyCode::Backspace => {
+                if let Some(p) = &mut self.model_picker {
+                    p.query.pop();
+                    p.refilter();
+                }
+            }
+            KeyCode::Char(c)
+                if key.modifiers.is_empty() || key.modifiers == KeyModifiers::SHIFT =>
+            {
+                if let Some(p) = &mut self.model_picker {
+                    p.query.push(c);
+                    p.refilter();
+                }
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     async fn submit(&mut self) -> Result<()> {
@@ -479,13 +691,8 @@ impl App {
             ));
         }
 
-        self.entries.push(Entry {
-            kind: EntryKind::Assistant,
-            text: String::new(),
-            tool_ok: None,
-            cached_lines: None,
-            streaming: true,
-        });
+        self.entries.push(Entry::streaming_assistant());
+        self.active_assistant = Some(self.entries.len() - 1);
 
         let engine = self.engine.clone().expect("engine checked");
         let conv = Arc::clone(&self.conv);
@@ -562,37 +769,67 @@ impl App {
         changed
     }
 
+    fn finish_active_assistant(&mut self) {
+        if let Some(idx) = self.active_assistant.take() {
+            if let Some(entry) = self.entries.get_mut(idx) {
+                if entry.kind == EntryKind::Assistant && entry.streaming {
+                    entry.streaming = false;
+                    entry.invalidate();
+                }
+            }
+        }
+    }
+
     fn handle_engine_event(&mut self, ev: EngineEvent) {
         match ev {
             EngineEvent::TextDelta(d) => {
-                // Append to last assistant entry.
-                if let Some(last) = self.entries.last_mut() {
-                    if last.kind == EntryKind::Assistant && last.streaming {
-                        last.text.push_str(&d);
-                        last.invalidate();
+                let idx = match self.active_assistant {
+                    Some(i)
+                        if i < self.entries.len()
+                            && self.entries[i].kind == EntryKind::Assistant
+                            && self.entries[i].streaming =>
+                    {
+                        i
                     }
-                }
+                    _ => {
+                        self.entries.push(Entry::streaming_assistant());
+                        let i = self.entries.len() - 1;
+                        self.active_assistant = Some(i);
+                        i
+                    }
+                };
+                self.entries[idx].text.push_str(&d);
+                self.entries[idx].invalidate();
                 self.last_activity = Instant::now();
             }
-            EngineEvent::AssistantMessage(_) => {}
+            EngineEvent::AssistantMessage(_) => self.finish_active_assistant(),
             EngineEvent::ToolStart { name, summary } => {
-                self.entries
-                    .push(Entry::new(EntryKind::Tool, format!("$ {name} {summary}")));
-                if let Some(last) = self.entries.last_mut() {
-                    last.tool_ok = None;
-                }
+                self.finish_active_assistant();
+                self.entries.push(Entry::tool_start(name, summary));
             }
             EngineEvent::ToolEnd { name, ok, summary } => {
-                let marker = if ok { "ok" } else { "FAIL" };
-                self.entries.push(Entry::new(
-                    EntryKind::System,
-                    format!("  [{marker}] {name}: {summary}"),
-                ));
+                let pending = self.entries.iter_mut().rev().find(|e| {
+                    e.kind == EntryKind::Tool
+                        && e.streaming
+                        && e.tool_name.as_deref() == Some(name.as_str())
+                });
+                if let Some(entry) = pending {
+                    entry.tool_ok = Some(ok);
+                    entry.tool_output = Some(summary);
+                    entry.streaming = false;
+                    entry.invalidate();
+                } else {
+                    let mut entry = Entry::new(EntryKind::Tool, String::new());
+                    entry.tool_ok = Some(ok);
+                    entry.tool_name = Some(name);
+                    entry.tool_output = Some(summary);
+                    self.entries.push(entry);
+                }
             }
             EngineEvent::Usage { input, output } => {
                 self.usage = Some((input, output));
             }
-            EngineEvent::TurnComplete => {}
+            EngineEvent::TurnComplete => self.finish_active_assistant(),
             EngineEvent::Error(e) => self.push_error(e),
         }
     }
@@ -690,6 +927,7 @@ impl App {
                     "__THEME_CHANGED__" => {
                         self.theme = Theme::from_name(self.config.tui.theme.as_deref())
                     }
+                    "__MODEL_PICKER__" => self.open_model_picker(),
                     _ => self
                         .entries
                         .push(Entry::new(EntryKind::System, line.to_string())),
@@ -705,6 +943,7 @@ impl App {
                 self.engine = Some(Arc::new(e));
                 self.approval_rx = Some(rx);
                 self.config.default_model = Some(name.to_string());
+                self.conv.lock().await.meta.model = Some(name.to_string());
                 if !self.config_ephemeral {
                     let _ = crate::config::save(&self.config_path, &self.config);
                 }

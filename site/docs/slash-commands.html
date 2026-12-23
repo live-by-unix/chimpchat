@@ -45,6 +45,11 @@ central registry; <code>/help</code> always reflects what is actually available.
 <td>Switch the active model</td>
 </tr>
 <tr>
+<td><code>/modelconfig</code></td>
+<td><code>/modelconfig</code></td>
+<td>Open the interactive model picker</td>
+</tr>
+<tr>
 <td><code>/models</code></td>
 <td><code>/models</code></td>
 <td>List configured models</td>
@@ -210,7 +215,7 @@ central registry; <code>/help</code> always reflects what is actually available.
 </tr>
 <tr>
 <td><code>/theme</code></td>
-<td><code>/theme [dark\|light]</code></td>
+<td><code>/theme [dark\|light\|claude]</code></td>
 <td>Show or set the theme</td>
 </tr>
 <tr>
@@ -250,7 +255,7 @@ central registry; <code>/help</code> always reflects what is actually available.
 <tbody>
 <tr>
 <td><code>Enter</code></td>
-<td>Send input</td>
+<td>Send input / accept highlighted completion</td>
 </tr>
 <tr>
 <td><code>Shift+Enter</code> / <code>Alt+Enter</code></td>
@@ -270,11 +275,15 @@ central registry; <code>/help</code> always reflects what is actually available.
 </tr>
 <tr>
 <td><code>Tab</code></td>
-<td>Complete slash commands / paths</td>
+<td>Accept highlighted slash-command completion</td>
+</tr>
+<tr>
+<td><code>↑</code>/<code>↓</code></td>
+<td>Navigate completion popup or input history</td>
 </tr>
 <tr>
 <td><code>Esc</code></td>
-<td>Close dialogs / cancel approval</td>
+<td>Close completion popup / dialogs / cancel approval</td>
 </tr>
 <tr>
 <td><code>Ctrl+L</code></td>
